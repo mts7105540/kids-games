@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Стихи для детей — учим стихотворения</title>
+<style>
+  :root{
+    --bg1:#0e2a63; --bg2:#1a4d8f; --bg3:#2a6fb5;
+    --surface:#ffffff; --ink:#3d3450; --muted:#8a80a0;
+    --accent:#ff7b54; --accent2:#4ecdc4; --good:#57c785; --bad:#ef6f6c; --gold:#ffc93c;
+    --r:18px; --sp:12px; --sp2:20px; --sp3:32px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{
+    font-family:"Segoe UI", "Comic Sans MS", Arial, sans-serif;
+    background:linear-gradient(180deg, var(--bg1), var(--bg2) 55%, var(--bg3)); color:var(--ink); min-height:100vh;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  header{width:100%; max-width:760px; display:flex; align-items:center; gap:var(--sp); padding:var(--sp) var(--sp2); position:relative; z-index:3}
+  header .title{flex:1; font-size:1.15rem; font-weight:800; color:#fff; text-shadow:0 2px 6px rgba(0,0,0,.35)}
+  .chip{background:var(--surface); border-radius:999px; padding:8px 14px; font-weight:700; box-shadow:0 2px 0 rgba(0,0,0,.08); white-space:nowrap}
+  button{font:inherit; cursor:pointer; border:none; outline:none}
+  button:focus-visible{outline:3px solid var(--accent2); outline-offset:2px}
+  main{width:100%; max-width:760px; padding:0 var(--sp2) var(--sp3); flex:1; position:relative; z-index:3}
+
+  .screen{display:none; animation:pop .25s ease}
+  .screen.active{display:block}
+  @keyframes pop{from{transform:scale(.96); opacity:0} to{transform:scale(1); opacity:1}}
+
+  h1{font-size:clamp(1.7rem, 6vw, 2.3rem); margin:.2em 0 .1em; text-align:center; color:#fff; text-shadow:0 2px 8px rgba(0,0,0,.4)}
+  .lead{text-align:center; color:#dceaff; margin:0 0 var(--sp2); font-size:1.02rem}
+  .author{text-align:center; color:#bcd3f2; font-weight:700; margin-top:-6px; margin-bottom:var(--sp2)}
+
+  .menu{display:grid; grid-template-columns:1fr 1fr; gap:var(--sp); margin-top:var(--sp2)}
+  .menu.single{grid-template-columns:1fr}
+  .bigbtn{
+    background:var(--surface); border-radius:var(--r); padding:var(--sp2);
+    box-shadow:0 4px 0 rgba(0,0,0,.08); text-align:center; transition:transform .12s;
+    display:flex; flex-direction:column; gap:4px; align-items:center;
+  }
+  .bigbtn:hover{transform:translateY(-3px)}
+  .bigbtn:active{transform:translateY(1px)}
+  .bigbtn .emo{font-size:2.2rem}
+  .bigbtn .name{font-weight:800; font-size:1.15rem}
+  .bigbtn .hint{color:var(--muted); font-size:.9rem}
+  .bigbtn.wide{grid-column:1 / -1}
+
+  .taskbox{background:var(--surface); border-radius:var(--r); padding:var(--sp2); text-align:center; box-shadow:0 4px 0 rgba(0,0,0,.08); margin-bottom:var(--sp2)}
+  .task{font-size:clamp(1.6rem, 6vw, 2.4rem); font-weight:800; line-height:1.35; letter-spacing:.02em}
+  .task.emo{font-size:clamp(3rem, 12vw, 4.6rem); line-height:1.1}
+  .task .q{color:var(--accent)}
+  .tasknum{font-size:1.02rem; color:var(--muted); margin-top:4px; font-weight:700}
+  .blank{
+    color:var(--accent); border-bottom:3px dashed var(--accent); padding:0 14px; display:inline-block; min-width:3.2em;
+  }
+  .filled{color:var(--good)}
+
+  .answers{display:grid; grid-template-columns:1fr 1fr; gap:var(--sp)}
+  .answers.one{grid-template-columns:1fr}
+  .ans{
+    background:var(--surface); border-radius:var(--r); padding:var(--sp2) 8px;
+    font-size:2rem; font-weight:800; box-shadow:0 4px 0 rgba(0,0,0,.08);
+    transition:transform .12s, background .2s; text-align:center;
+  }
+  .ans:hover{transform:translateY(-3px)}
+  .ans:active{transform:translateY(1px)}
+  .ans.ok{background:var(--good); color:#fff}
+  .ans.no{background:var(--bad); color:#fff; animation:shake .35s}
+  .ans.linebtn{font-size:1.3rem; font-weight:700; padding:14px 12px}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+
+  .slots{display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:var(--sp2)}
+  .slot{
+    min-width:2.6em; padding:8px 12px; border-radius:12px; font-weight:800; font-size:1.4rem;
+    background:#f4f0fa; color:#cfc4de; border:2px dashed #cfc4de; text-align:center;
+  }
+  .slot.done{background:var(--good); color:#fff; border-style:solid}
+  .wordchips{display:flex; gap:10px; justify-content:center; flex-wrap:wrap}
+  .wordchip{
+    background:var(--surface); border-radius:999px; padding:12px 18px; font-weight:800; font-size:1.4rem;
+    box-shadow:0 4px 0 rgba(0,0,0,.08); transition:transform .12s, opacity .2s;
+  }
+  .wordchip.used{opacity:.25; pointer-events:none}
+  .wordchip.no{background:var(--bad); color:#fff; animation:shake .35s}
+
+  .stars{display:flex; gap:6px; justify-content:center; margin:var(--sp) 0; min-height:28px; flex-wrap:wrap}
+  .stars span{font-size:1.5rem; opacity:.18; transition:opacity .2s, transform .2s}
+  .stars span.on{opacity:1; transform:scale(1.15)}
+
+  .row{display:flex; gap:var(--sp); justify-content:center; margin-top:var(--sp2); flex-wrap:wrap}
+  .ghost{background:rgba(255,255,255,.14); color:#fff; font-weight:700; padding:10px 16px; border-radius:999px; box-shadow:inset 0 0 0 2px rgba(255,255,255,.45)}
+  .ghost:hover{background:rgba(255,255,255,.24)}
+
+  .note{background:#fff3cd; border-radius:14px; padding:10px 14px; font-size:15px; margin:12px auto 0; max-width:680px; display:none; position:relative; z-index:4}
+
+  .rline{
+    display:block; width:100%; text-align:center; background:var(--surface); color:var(--ink);
+    border-radius:14px; padding:10px 8px; font-weight:700; font-size:1.35rem; margin-bottom:8px;
+    box-shadow:0 3px 0 rgba(0,0,0,.08); transition:background .2s, color .2s, transform .12s;
+  }
+  .rline:hover{transform:translateY(-2px)}
+  .rline.now{background:var(--gold)}
+
+  .banner{
+    position:fixed; left:50%; top:38%; transform:translate(-50%,-50%); z-index:20;
+    background:var(--gold); color:#5a3d00; font-weight:800; font-size:1.5rem;
+    padding:16px 26px; border-radius:20px; box-shadow:0 8px 30px rgba(0,0,0,.35);
+    display:none; text-align:center;
+  }
+
+  .finale{text-align:center; padding:var(--sp3) 0}
+  .finale .big{font-size:5rem; margin:var(--sp) 0}
+  .finale h2{font-size:2rem; color:#fff; text-shadow:0 2px 8px rgba(0,0,0,.4)}
+  .finale p{color:#dceaff; font-size:1.15rem}
+  .finale .ny{font-size:1.6rem; color:var(--gold); font-weight:800; text-shadow:0 2px 8px rgba(0,0,0,.4)}
+
+  .confetti{position:fixed; top:-20px; font-size:1.4rem; pointer-events:none; animation:fall 1.4s linear forwards; z-index:8}
+  .snow{position:fixed; inset:0; pointer-events:none; z-index:1; overflow:hidden}
+  .flake{position:absolute; top:-6vh; color:#fff; opacity:.85; line-height:1; animation:fall linear infinite; text-shadow:0 0 5px rgba(255,255,255,.55)}
+  @keyframes fall{to{transform:translateY(112vh) rotate(720deg); opacity:.7}}
+
+  footer{color:#bcd3f2; font-size:.85rem; padding-bottom:var(--sp2); text-align:center; position:relative; z-index:3}
+
+  @media (max-width:480px){
+    .menu{grid-template-columns:1fr}
+  }
+
+  /* --- тренировка четверостиший --- */
+  .tline{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.92);border-radius:14px;padding:10px 12px;margin:6px 0;cursor:pointer;text-align:left;width:100%;border:none;font-family:inherit}
+  .temo{font-size:26px;flex:0 0 auto}
+  .ttext{font-size:19px;line-height:1.35;flex:1;color:var(--ink)}
+  .tline.now{outline:3px solid var(--good)}
+  #stageDots{display:flex;gap:7px;justify-content:center;margin:10px 0}
+  .dot{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.45)}
+  .dot.on{background:var(--good)}
+  .vchip{border:none;border-radius:999px;padding:9px 15px;margin:4px;font-size:16px;background:rgba(255,255,255,.8);color:#234;cursor:pointer;font-weight:600;font-family:inherit}
+  .vchip.on{background:var(--gold);color:#3a2c00}
+  .chiphint{color:#cfe0f5;font-size:.92rem;margin:4px 0 8px;text-align:center}
+</style>
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<header>
+  <div class="title">❄️ Стихи — учим наизусть</div>
+  <div class="chip" id="scoreChip">⭐ 0</div>
+  <button class="ghost" id="soundBtn" aria-label="Звук">🔊</button>
+</header>
+<main>
+  <section class="screen active" id="menu">
+    <h1>Выбери стихотворение</h1>
+    <p class="lead">Учим стихи играя: читаем, убираем слова, запоминаем</p>
+    <div class="menu single" id="poemList"></div>
+    <p class="tip" style="text-align:center; color:#bcd3f2; font-size:.85rem; margin-top:10px">Новые стихи можно добавить по просьбе — просто попросите Алису.</p>
+  </section>
+
+  <section class="screen" id="poemMenu">
+    <h1 id="poemTitle"></h1>
+    <p class="author" id="poemAuthor"></p>
+    <p class="chiphint">Выбери четверостишия (можно все):</p>
+    <div id="verseChips" style="text-align:center"></div>
+    <div class="menu">
+      <button class="bigbtn start" id="startBtn"><span class="emo">▶</span><span class="name" id="startLbl">Начать весь стих</span><span class="hint">Читаем и прячем слова по шагам</span></button>
+    </div>
+    <div class="row"><button class="ghost" id="poemBack">← Другие стихи</button></div>
+  </section>
+
+  <section class="screen" id="game">
+    <h1 id="trainTitle" style="font-size:1.25rem"></h1>
+    <div id="stageDots"></div>
+    <div id="trainLines"></div>
+    <div class="row" style="justify-content:center; margin-top:6px">
+      <button class="ghost" id="listenBtn">🔊 Всё</button>
+      <button class="ghost" id="trainBack">← Режимы</button>
+    </div>
+    <div class="menu">
+      <button class="bigbtn start" id="trainBtn"><span class="emo">✅</span><span class="name" id="trainLbl">Прочитал</span></button>
+    </div>
+  </section>
+
+  <section class="screen" id="end">
+    <div id="endEmo" style="font-size:64px; text-align:center">🏆</div>
+    <h1 id="endTitle" style="text-align:center"></h1>
+    <p id="endText" style="text-align:center; color:#dfe9fb"></p>
+    <div class="ny" id="nyLine" style="text-align:center; color:var(--gold); font-weight:700; margin:10px 0">🎄 С наступающим Новым годом!</div>
+    <div class="menu">
+      <button class="bigbtn start" id="againBtn"><span class="emo">🔁</span><span class="name">Ещё раз</span></button>
+    </div>
+    <div class="row">
+      <button class="ghost" id="endVerses">Четверостишия</button>
+      <button class="ghost" id="endMenu">Стихи</button>
+    </div>
+  </section>
+</main>
+<div id="banner"></div>
+<script>
+var soundOn = true;
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+var BLOCKS = [[0,1,2,3],[4,5,6,7],[8,9,10,11],[12,13,14,15]];
+var VOW = 'аеёиоуыэюя';
+var PRAISES = ['Молодец, ты выучил!','Умница, у тебя всё получилось!','Здорово, всё запомнил!','Великолепно, ты читаешь как поэт!'];
+var poem = null, selBlocks = [0,1,2,3], queue = [], qPos = 0, stage = 0, sessionStars = 0;
+
+  var POEMS = [
+    {
+      id: "berezа",
+      title: "Берёза",
+      author: "Сергей Есенин",
+      lines: [
+        { t: "Белая берёза",            e: "🌳" },
+        { t: "Под моим окном",          e: "🏠" },
+        { t: "Принакрылась снегом,",    e: "🌨" },
+        { t: "Точно серебром.",         e: "✨" },
+        { t: "На пушистых ветках",      e: "🍃" },
+        { t: "Снежною каймой",          e: "❄️" },
+        { t: "Распустились кисти",      e: "🌼" },
+        { t: "Белой бахромой.",         e: "🎀" },
+        { t: "И стоит берёза",          e: "🧍" },
+        { t: "В сонной тишине,",        e: "🌙" },
+        { t: "И горят снежинки",        e: "🌟" },
+        { t: "В золотом огне.",         e: "🔥" },
+        { t: "А заря, лениво",          e: "🌅" },
+        { t: "Обходя кругом,",          e: "🔄" },
+        { t: "Обсыпает ветки",          e: "🍂" },
+        { t: "Новым серебром.",         e: "🥈" }
+      ]
+    }
+  ];
+
+  var voiceRu = null, soundWarned = false;
+
+  var audioCtx = null;
+
+  var FLAKES = ['❄️','❅','❆','•'];
+
+  var stixiStars = 0;
+  try{ stixiStars = parseInt(localStorage.getItem('stixi_stars') || '0', 10) || 0; }catch(e){}
+
+function rnd(n){ return Math.floor(Math.random()*n); }
+
+function pick(a){ return a[rnd(a.length)]; }
+
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=rnd(i+1), t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+
+function initVoice(){
+    if(!('speechSynthesis' in window)) return;
+    function pickVoice(){
+      var vs = window.speechSynthesis.getVoices();
+      if(vs && vs.length){
+        for(var i=0;i<vs.length;i++){
+          if(vs[i].lang && vs[i].lang.toLowerCase().indexOf('ru') === 0){ voiceRu = vs[i]; break; }
+        }
+      }
+    }
+    pickVoice();
+    if(window.speechSynthesis.onvoiceschanged !== undefined){ window.speechSynthesis.onvoiceschanged = pickVoice; }
+    setTimeout(pickVoice, 600); setTimeout(pickVoice, 1500);
+  }
+
+function pickVoice(){
+      var vs = window.speechSynthesis.getVoices();
+      if(vs && vs.length){
+        for(var i=0;i<vs.length;i++){
+          if(vs[i].lang && vs[i].lang.toLowerCase().indexOf('ru') === 0){ voiceRu = vs[i]; break; }
+        }
+      }
+    }
+
+function note(msg){
+    var el = $('note');
+    if(!el) return;
+    el.textContent = msg; el.style.display = 'block';
+    setTimeout(function(){ el.style.display = 'none'; }, 6000);
+  }
+
+function soundAdvice(){
+    if(soundWarned) return;
+    soundWarned = true;
+    note('Звук не завёлся. На Android: Настройки → Система → Синтез речи → включи «Речевые сервисы Google». И открой игру в Chrome. Потом закрой и снова открой игру.');
+  }
+
+function speak(text, rate){
+    if(!soundOn || !('speechSynthesis' in window)) return;
+    try{
+      var ss = window.speechSynthesis;
+      ss.cancel();
+      setTimeout(function(){
+        try{
+          var u = new SpeechSynthesisUtterance(text);
+          u.lang = 'ru-RU';
+          if(voiceRu) u.voice = voiceRu;
+          u.rate = rate || 0.8; u.pitch = 1.1; u.volume = 1;
+          u.onerror = soundAdvice;
+          ss.speak(u);
+          setTimeout(function(){
+            if(!ss.speaking && !ss.pending){
+              try{
+                var u2 = new SpeechSynthesisUtterance(text);
+                u2.lang = 'ru-RU';
+                if(voiceRu) u2.voice = voiceRu;
+                u2.rate = rate || 0.8; u2.pitch = 1.1;
+                u2.onerror = soundAdvice;
+                ss.speak(u2);
+              }catch(e){}
+            }
+          }, 700);
+        }catch(e){ soundAdvice(); }
+      }, 80);
+    }catch(e){ soundAdvice(); }
+  }
+
+function beep(freq, dur, type){
+    if(!soundOn) return;
+    try{
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    }catch(e){}
+  }
+
+function goodSound(){ beep(523,.12); setTimeout(function(){beep(659,.12);},110); setTimeout(function(){beep(784,.2);},220); }
+
+function fanfare(){ beep(523,.12); setTimeout(function(){beep(523,.12);},130); setTimeout(function(){beep(659,.12);},260); setTimeout(function(){beep(784,.4);},390); }
+
+function badSound(){ beep(196,.3,'sawtooth'); }
+
+function initSnow(){
+    var box = $('snow'), n = 26, html = '';
+    for(var i=0;i<n;i++){
+      var size = 10 + Math.random()*20;
+      html += '<span class="flake" style="left:' + (Math.random()*100).toFixed(1) + '%; font-size:' + size.toFixed(0) + 'px; '
+        + 'animation-duration:' + (6 + Math.random()*9).toFixed(1) + 's; animation-delay:-' + (Math.random()*12).toFixed(1) + 's; '
+        + 'opacity:' + (0.35 + Math.random()*0.55).toFixed(2) + '">' + FLAKES[Math.floor(Math.random()*FLAKES.length)] + '</span>';
+    }
+    box.innerHTML = html;
+  }
+
+function confetti(){
+    var emo = ['❄️','⭐','🎄','🎁','⛄'];
+    for(var i=0;i<18;i++){
+      var d = document.createElement('div');
+      d.className = 'confetti';
+      d.textContent = emo[Math.floor(Math.random()*emo.length)];
+      d.style.left = (Math.random()*96) + 'vw';
+      d.style.animationDuration = (1 + Math.random()) + 's';
+      document.body.appendChild(d);
+      setTimeout(function(el){ return function(){ el.remove(); }; }(d), 2400);
+    }
+  }
+
+function show(id){
+    document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+    $(id).classList.add('active');
+  }
+
+function buildMenu(){
+    var box = $('poemList'); box.innerHTML = '';
+    POEMS.forEach(function(p){
+      var b = document.createElement('button');
+      b.className = 'bigbtn';
+      b.innerHTML = '<span class="emo">🌳</span><span class="name">' + p.title + '</span><span class="hint">' + p.author + ' — строчек: ' + p.lines.length + '</span>';
+      b.addEventListener('click', function(){ openPoem(p); });
+      box.appendChild(b);
+    });
+  }
+
+function wordsOf(t){
+    return t.replace(/[.,!?;:]+$/,'').split(/\s+/).filter(function(w){ return w.length > 0; });
+  }
+
+var bannerT = null;
+function drawStars(){ $('scoreChip').textContent = '⭐ ' + stixiStars; }
+function addStar(){
+  stixiStars++;
+  try{ localStorage.setItem('stixi_stars', String(stixiStars)); }catch(e){}
+  if(stixiStars % 10 === 0) banner('Уровень ' + Math.floor(stixiStars/10) + ' пройден!');
+}
+function banner(txt){
+  var b = $('banner'); if(!b) return;
+  b.textContent = txt;
+  b.style.display = 'block';
+  clearTimeout(bannerT);
+  bannerT = setTimeout(function(){ b.style.display = 'none'; }, 2600);
+}
+
+function say(text, rate){ if(soundOn) speak(text, rate); }
+
+/* --- новая концепция: четверостишия и этапы --- */
+function halfWord(w){
+  if(w.length <= 1) return w;
+  var k = Math.ceil(w.length/2);
+  return w.slice(0,k) + '…';
+}
+function firstSyll(w){
+  var s = '';
+  for(var i=0;i<w.length;i++){
+    s += w[i];
+    if(VOW.indexOf(w[i].toLowerCase()) >= 0) break;
+  }
+  return s;
+}
+function lineText(li, st){
+  var t = poem.lines[li].t;
+  var ws = wordsOf(t);
+  if(st === 0) return t;
+  if(st === 1) return ws.length < 2 ? t : ws.slice(0,-1).join(' ') + ' ' + halfWord(ws[ws.length-1]);
+  if(st === 2) return ws.length < 2 ? '…' : ws.slice(0,-1).join(' ') + ' …';
+  var w0 = ws[0];
+  if(st === 3){ var sy = firstSyll(w0); return sy + (sy.length < w0.length ? '…' : ''); }
+  if(st === 4) return w0[0] + (w0.length > 1 ? '…' : '');
+  return '';
+}
+function updateStart(){
+  var n = selBlocks.length;
+  var lbl = $('startLbl');
+  if(n === 0) lbl.textContent = 'Выбери четверостишия';
+  else if(n === 4) lbl.textContent = 'Начать весь стих';
+  else lbl.textContent = 'Начать (выбрано: ' + n + ')';
+}
+function openPoem(p){
+  poem = p;
+  $('poemTitle').textContent = p.title;
+  $('poemAuthor').textContent = p.author;
+  var box = $('verseChips'); box.innerHTML = '';
+  BLOCKS.forEach(function(bl, i){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'vchip' + (selBlocks.indexOf(i) >= 0 ? ' on' : '');
+    b.textContent = (i+1);
+    b.addEventListener('click', function(){
+      var k = selBlocks.indexOf(i);
+      if(k >= 0){ selBlocks.splice(k,1); this.classList.remove('on'); }
+      else { selBlocks.push(i); selBlocks.sort(); this.classList.add('on'); }
+      updateStart();
+    });
+    box.appendChild(b);
+  });
+  updateStart();
+  show('poemMenu');
+}
+function startQueue(){
+  if(!selBlocks.length) return;
+  queue = selBlocks.slice();
+  qPos = 0; stage = 0; sessionStars = 0;
+  show('game'); renderTrain();
+}
+var listenTimers = [], listening = false;
+function clearListen(){
+  listenTimers.forEach(function(t){ clearTimeout(t); });
+  listenTimers = []; listening = false;
+  $('listenBtn').textContent = '🔊 Всё';
+  document.querySelectorAll('.tline').forEach(function(b){ b.classList.remove('now'); });
+}
+function listenAll(){
+  if(listening){ clearListen(); return; }
+  listening = true;
+  $('listenBtn').textContent = '⏹ Стоп';
+  var bi = queue[qPos];
+  var rows = document.querySelectorAll('#trainLines .tline');
+  BLOCKS[bi].forEach(function(li, i){
+    listenTimers.push(setTimeout(function(){
+      if(!listening) return;
+      rows.forEach(function(r){ r.classList.remove('now'); });
+      if(rows[i]) rows[i].classList.add('now');
+      say(poem.lines[li].t, 0.75);
+    }, i * 3400));
+  });
+  listenTimers.push(setTimeout(clearListen, BLOCKS[bi].length * 3400 + 400));
+}
+function renderTrain(){
+  clearListen();
+  var bi = queue[qPos], total = queue.length;
+  $('trainTitle').textContent = 'Четверостишие ' + (bi+1) + (total > 1 ? ' — ' + (qPos+1) + ' из ' + total : '');
+  var d = '';
+  for(var i=0;i<6;i++) d += '<span class="dot' + (i < stage ? ' on' : '') + '"></span>';
+  $('stageDots').innerHTML = d;
+  var box = $('trainLines'); box.innerHTML = '';
+  BLOCKS[bi].forEach(function(li){
+    var row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'tline';
+    row.innerHTML = '<span class="temo">' + poem.lines[li].e + '</span><span class="ttext">' + esc(lineText(li, stage)) + '</span>';
+    row.addEventListener('click', function(){
+      clearListen();
+      say(poem.lines[li].t, 0.75);
+      row.classList.add('now');
+      setTimeout(function(){ row.classList.remove('now'); }, 1600);
+    });
+    box.appendChild(row);
+  });
+  $('trainLbl').textContent = stage < 5 ? 'Прочитал' : 'Далее';
+  var emo = $('trainBtn').querySelector('.emo');
+  if(emo) emo.textContent = stage < 5 ? '✅' : '▶';
+}
+function onTrain(){
+  beep();
+  if(stage < 5){ stage++; renderTrain(); return; }
+  for(var i=0;i<4;i++){ addStar(); sessionStars++; }
+  drawStars();
+  qPos++;
+  if(qPos < queue.length){ stage = 0; renderTrain(); }
+  else finishAll();
+}
+function finishAll(){
+  var p = PRAISES[Math.floor(Math.random()*PRAISES.length)];
+  $('endEmo').textContent = '🏆';
+  $('endTitle').textContent = p;
+  $('endText').textContent = '«' + poem.title + '» выучен наизусть! Звёздочек: ' + sessionStars;
+  show('end'); confetti(); goodSound();
+  say(p + ' С наступающим Новым годом!', 0.9);
+}
+
+/* --- кнопки --- */
+$('startBtn').addEventListener('click', startQueue);
+$('trainBtn').addEventListener('click', onTrain);
+$('listenBtn').addEventListener('click', listenAll);
+$('trainBack').addEventListener('click', function(){ clearListen(); show('poemMenu'); });
+$('poemBack').addEventListener('click', function(){ show('menu'); });
+$('againBtn').addEventListener('click', function(){ qPos = 0; stage = 0; show('game'); renderTrain(); });
+$('endVerses').addEventListener('click', function(){ show('poemMenu'); });
+$('endMenu').addEventListener('click', function(){ show('menu'); });
+$('soundBtn').addEventListener('click', function(){
+  soundOn = !soundOn;
+  this.textContent = soundOn ? '🔊' : '🔇';
+  try{ if('speechSynthesis' in window) window.speechSynthesis.cancel(); }catch(e){}
+  if(soundOn) beep();
+});
+document.addEventListener('keydown', function(e){
+  var act = document.querySelector('.screen.active').id;
+  if(act === 'game'){
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); onTrain(); }
+    if(e.key === 'Escape'){ show('poemMenu'); }
+  } else if(act === 'poemMenu' && e.key === 'Escape'){
+    show('menu');
+  } else if(act === 'end' && e.key === 'Escape'){
+    show('poemMenu');
+  }
+});
+
+initVoice();
+initSnow();
+buildMenu();
+drawStars();
+</script>
+</body>
+</html>

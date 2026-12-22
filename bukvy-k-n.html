@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Буквы К и Н — играем и учимся</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:'Comic Sans MS','Segoe UI',system-ui,sans-serif;background:linear-gradient(160deg,#fff3d6,#ffd9e3 55%,#cfe9ff);min-height:100vh;color:#333;user-select:none;-webkit-user-select:none}
+#app{max-width:780px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.iconbtn{font-size:30px;background:#fff;border:none;border-radius:16px;padding:10px 16px;box-shadow:0 4px 10px rgba(0,0,0,.12);cursor:pointer}
+h1{text-align:center;font-size:36px;margin:8px 0 4px}
+.subtitle{text-align:center;margin:0 0 18px;color:#666;font-size:18px}
+.modes{display:flex;flex-direction:column;gap:16px}
+.mode{display:flex;align-items:center;gap:16px;background:#fff;border:none;border-radius:24px;padding:16px 20px;font-size:26px;cursor:pointer;box-shadow:0 6px 14px rgba(0,0,0,.10);transition:transform .15s;font-family:inherit;text-align:left}
+.mode:hover{transform:scale(1.02)}
+.mode .em{font-size:48px}
+.mode small{display:block;font-size:17px;color:#777;font-weight:normal;margin-top:2px}
+.scorebar{text-align:center;margin-top:18px;font-size:26px;background:#fff;border-radius:18px;padding:12px;box-shadow:0 4px 10px rgba(0,0,0,.08)}
+.parenttip{text-align:center;margin-top:10px;color:#777;font-size:14px;line-height:1.5}
+.task{background:#fff;border-radius:26px;padding:24px 16px;text-align:center;box-shadow:0 6px 14px rgba(0,0,0,.10)}
+.q{font-size:28px;margin:2px 0 18px;font-weight:bold}
+.bigchar{font-size:150px;line-height:1.1;display:inline-block;font-weight:bold;color:#e65100}
+.bigchar.bounce{animation:bounce .5s}
+@keyframes bounce{0%,100%{transform:scale(1)}40%{transform:scale(1.25)}}
+.emoji{font-size:100px;display:block;line-height:1.2}
+.bigword{font-size:72px;letter-spacing:10px;color:#1a237e;font-weight:bold;display:inline-block}
+.bigword.bounce{animation:bounce .5s}
+.opts{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.opt{background:#fff;border:5px solid #ffd54f;border-radius:22px;font-size:84px;min-width:120px;padding:12px 18px;cursor:pointer;font-family:inherit;box-shadow:0 5px 12px rgba(0,0,0,.12);transition:transform .12s;line-height:1.1}
+.opt.word{font-size:42px;min-width:170px;letter-spacing:4px}
+.opt:active{transform:scale(.94)}
+.opt.wrong{animation:shake .4s;border-color:#ef5350}
+.opt.hint{border-color:#4caf50;animation:pulse 1s infinite}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(76,175,80,.5)}50%{box-shadow:0 0 0 16px rgba(76,175,80,0)}}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.btn{border:none;border-radius:20px;padding:16px 24px;font-size:24px;cursor:pointer;font-family:inherit;box-shadow:0 4px 10px rgba(0,0,0,.12);transition:transform .12s}
+.btn:active{transform:scale(.94)}
+.btn.green{background:#66bb6a;color:#fff}
+.btn.blue{background:#42a5f5;color:#fff}
+.btn.orange{background:#ffa726;color:#fff}
+.btn.gray{background:#eceff1}
+.fb{min-height:34px;font-size:27px;margin-top:14px;font-weight:bold}
+.fb.good{color:#2e7d32}
+.fb.bad{color:#c62828}
+.note{background:#fff3cd;border-radius:14px;padding:10px 14px;font-size:19px;margin-top:12px;display:none}
+.tasktext{font-size:34px;color:#1a237e;margin-top:14px;font-weight:bold}
+.starscount{font-size:26px}
+#confetti{position:fixed;top:-30px;left:0;right:0;height:100vh;pointer-events:none;overflow:hidden;z-index:50}
+.cf{position:absolute;font-size:22px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(112vh) rotate(540deg)}}
+.banner{position:fixed;top:38%;left:50%;transform:translate(-50%,-50%) scale(.4);background:#fff;border-radius:28px;padding:26px 40px;font-size:34px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:60;opacity:0;transition:all .35s;max-width:90vw}
+.banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.hidden{display:none}
+.lettergrid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:6px}
+.lp{border:4px solid #ffd54f;background:#fff;border-radius:18px;font-size:46px;padding:14px 0;cursor:pointer;font-family:inherit;box-shadow:0 4px 10px rgba(0,0,0,.10);transition:transform .12s}
+.lp:active{transform:scale(.94)}
+.lp.wrong{animation:shake .4s;border-color:#ef5350}
+.lp.hint{border-color:#4caf50;animation:pulse 1s infinite}
+.slots{margin:8px 0 6px;min-height:104px}
+.slot{display:inline-block;width:88px;height:104px;border:4px dashed #90caf9;border-radius:16px;margin:4px;font-size:62px;line-height:96px;vertical-align:top;font-weight:bold;color:#1a237e}
+.slot.filled{border-style:solid;border-color:#66bb6a;background:#e8f5e9;animation:bounce .4s}
+.tile{width:88px;height:104px;border:5px solid #ffca28;border-radius:16px;margin:4px;font-size:62px;line-height:92px;background:#fff;cursor:pointer;font-family:inherit;font-weight:bold;color:#e65100;box-shadow:0 4px 10px rgba(0,0,0,.12);transition:transform .12s}
+.tile:active{transform:scale(.94)}
+.tile.used{border-color:#66bb6a;background:#c8e6c9;color:#2e7d32;opacity:.55;pointer-events:none}
+.tile.wrong{animation:shake .4s;border-color:#ef5350}
+.mode:focus,.opt:focus,.lp:focus,.btn:focus,.tile:focus{outline:5px solid #ff7043;box-shadow:0 0 0 7px rgba(255,112,67,.30)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="confetti"></div>
+<div id="banner" class="banner"></div>
+<noscript><div style="position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background:#fff;z-index:99"><div style="font-size:26px;text-align:center;padding:24px;color:#c62828"><b>JavaScript отключён</b><br>Игра не может запуститься.<br>Откройте файл в обычном браузере (не в просмотре Диска).</div></div></noscript>
+<script>
+'use strict';
+// ===== Диагностика на экране =====
+function reportErr(msg){
+  try{
+    var d=document.getElementById('app');
+    if(d) d.innerHTML='<div style="background:#fff;border:5px solid #ef5350;border-radius:20px;padding:20px;margin:20px auto;max-width:760px;font-size:22px;text-align:center"><b>⚠️ Ошибка игры</b><br>'+String(msg)+'</div>';
+  }catch(_){}
+}
+window.onerror=function(m,s,l){ reportErr(String(m)+(l?' (строка '+l+')':'')); };
+if(window.addEventListener){ window.addEventListener('error', function(e){ if(e&&e.message) reportErr(e.message+(e.lineno?' (строка '+e.lineno+')':'')); }); }
+
+// ===== Буквы =====
+var VOW=['А','О','У','Ы','И'];
+var CON=['П','Р','С','Т','Х','М','Н','К','Ш','Л'];
+var NAMES={А:'а',О:'о',У:'у',Ы:'ы',И:'и',П:'пэ',Р:'эр',С:'эс',Т:'тэ',Х:'ха',М:'эм',Н:'эн',К:'ка',Ш:'ша',Л:'эль'};
+var TARGETS=['К','Н'];
+var ALL=VOW.concat(CON);
+
+var WORDS=[
+ ['КИНО','🎬'],['КНУТ','🪢'],['НОТКА','🎵'],['НИНА','👧'],['КОЛА','🥤'],
+ ['НОТА','🎼'],['КИТ','🐳'],['НОС','👃'],['ОКНО','🪟'],['ЛУНА','🌙'],
+ ['МАК','🌸'],['КУКЛА','🪆'],['НАСОС','🎈'],['КОШКА','🐱'],['МЫШКА','🐭'],
+ ['КАША','🥣'],['ШАПКА','🧢'],['САНИ','🛷'],['МОЛОКО','🥛'],['МАСЛО','🧈'],
+ ['КАРТА','🗺️'],['КУСТ','🌳'],['КОСА','🪮'],['ЛИМОН','🍋'],['РЫБКА','🐟']
+];
+var BUILD=WORDS.filter(function(w){ return w[0].length<=5; });
+
+var PRAISE=['Молодец!','Здорово!','Ух ты!','Так держать!','Ты супер!','Умница!','Точно так!'];
+var TRYAGAIN=['Почти! Попробуй ещё','Не страшно, попробуй ещё','Ещё разок!','Почти-почти!'];
+
+// все слоги с К и Н (открытые и закрытые)
+var KN_SYLL=[];
+(function(){
+  var closedV=['А','О','У','И'];
+  for(var t=0;t<TARGETS.length;t++){
+    var c=TARGETS[t];
+    for(var i=0;i<VOW.length;i++){ KN_SYLL.push(c+VOW[i]); }
+    for(var j=0;j<closedV.length;j++){ KN_SYLL.push(closedV[j]+c); }
+  }
+})();
+
+var app=document.getElementById('app');
+var stars=0;
+try{ stars=parseInt(localStorage.getItem('kn_stars')||'0',10)||0; }catch(e){}
+function saveStars(){ try{ localStorage.setItem('kn_stars',String(stars)); }catch(e){} }
+function updStars(){ var el=document.getElementById('starnum'); if(el){ el.textContent=stars; } }
+
+function rnd(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+
+// ===== Озвучка =====
+var voiceRu=null, voiceChecked=false, soundWarned=false;
+function initVoice(){
+  if(!('speechSynthesis' in window)) return;
+  function pick(){
+    var vs=window.speechSynthesis.getVoices();
+    if(vs && vs.length){
+      voiceChecked=true;
+      for(var i=0;i<vs.length;i++){ if(vs[i].lang && vs[i].lang.toLowerCase().indexOf('ru')===0){ voiceRu=vs[i]; break; } }
+    }
+  }
+  pick();
+  if(window.speechSynthesis.onvoiceschanged!==undefined){ window.speechSynthesis.onvoiceschanged=pick; }
+  setTimeout(pick,600); setTimeout(pick,1500);
+}
+function soundAdvice(){
+  if(soundWarned) return;
+  soundWarned=true;
+  note('Звук не завёлся. На Android: Настройки → Система → Синтез речи → включи «Речевые сервисы Google». Потом закрой и снова открой игру.');
+}
+function speak(text, rate){
+  if(!('speechSynthesis' in window)){ soundAdvice(); return; }
+  try{
+    var ss=window.speechSynthesis;
+    ss.cancel();
+    setTimeout(function(){
+      var u=new SpeechSynthesisUtterance(text);
+      u.lang='ru-RU';
+      if(voiceRu) u.voice=voiceRu;
+      u.rate=rate||0.75; u.pitch=1.15; u.volume=1;
+      u.onerror=function(){ soundAdvice(); };
+      try{ ss.speak(u); }catch(e){ soundAdvice(); return; }
+      setTimeout(function(){
+        if(!ss.speaking && !ss.pending){
+          try{
+            var u2=new SpeechSynthesisUtterance(text);
+            u2.lang='ru-RU';
+            if(voiceRu) u2.voice=voiceRu;
+            u2.rate=rate||0.75; u2.pitch=1.15;
+            u2.onerror=function(){ soundAdvice(); };
+            ss.speak(u2);
+          }catch(e){}
+        }
+      },700);
+    },80);
+  }catch(e){ soundAdvice(); }
+}
+function note(msg){
+  var el=document.getElementById('note');
+  if(el){ el.textContent=msg; el.style.display='block'; setTimeout(function(){ el.style.display='none'; }, 4000); }
+}
+
+// ===== Звуки =====
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return AC; }
+function tone(freq, start, dur, type, vol){
+  var a=ac(); if(!a) return;
+  var o=a.createOscillator(), g=a.createGain();
+  o.type=type||'sine'; o.frequency.value=freq;
+  g.gain.setValueAtTime(vol||0.12, a.currentTime+start);
+  g.gain.exponentialRampToValueAtTime(0.001, a.currentTime+start+dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(a.currentTime+start); o.stop(a.currentTime+start+dur+0.05);
+}
+function ding(){ tone(660,0,.15,'triangle',.15); tone(880,.12,.25,'triangle',.15); }
+function fanfare(){ tone(523,0,.15,'triangle',.14); tone(659,.13,.15,'triangle',.14); tone(784,.26,.3,'triangle',.16); }
+function oops(){ tone(220,0,.2,'sawtooth',.06); }
+
+// ===== Конфетти и баннеры =====
+var CF_EMOJI=['⭐','🎉','🌟','🎊','🎈','💫'];
+function confetti(n){
+  n=n||36;
+  var layer=document.getElementById('confetti');
+  for(var i=0;i<n;i++){
+    var s=document.createElement('span');
+    s.className='cf';
+    s.textContent=rnd(CF_EMOJI);
+    s.style.left=(Math.random()*100)+'%';
+    s.style.animationDuration=(1.1+Math.random()*1.2)+'s';
+    s.style.fontSize=(16+Math.random()*18)+'px';
+    layer.appendChild(s);
+    (function(el){ setTimeout(function(){ el.remove(); }, 2600); })(s);
+  }
+}
+var bannerTimer=null;
+function banner(text){
+  var b=document.getElementById('banner');
+  b.innerHTML=text;
+  b.classList.add('show');
+  if(bannerTimer) clearTimeout(bannerTimer);
+  bannerTimer=setTimeout(function(){ b.classList.remove('show'); }, 2000);
+}
+function addStar(){
+  stars++; saveStars(); updStars();
+  var before=Math.floor((stars-1)/10), after=Math.floor(stars/10);
+  if(after>before){ fanfare(); confetti(70); banner('🎉 Уровень '+after+' пройден!<br>Ты молодец!'); }
+  else { ding(); confetti(26); }
+}
+
+// ===== Навигация =====
+function renderHome(){
+  app.innerHTML=
+    '<h1>🔤 Буквы К и Н</h1>'+
+    '<p class="subtitle">Учим буквы К и Н — больше не перепутаем!</p>'+
+    '<div class="modes">'+
+    '<button class="mode" onclick="setMode(\'kn\')"><span class="em">🔁</span><span><b>К или Н?</b><small>Скажи, какая буква на экране</small></span></button>'+
+    '<button class="mode" onclick="setMode(\'letter\')"><span class="em">🔎</span><span><b>Найди букву</b><small>Найди К или Н среди 10 букв</small></span></button>'+
+    '<button class="mode" onclick="setMode(\'syll\')"><span class="em">👂</span><span><b>Найди слог</b><small>Найди НО или КО из 5 слогов</small></span></button>'+
+    '<button class="mode" onclick="setMode(\'word\')"><span class="em">📖</span><span><b>Найди слово</b><small>Кино, кнут, нитка, Нина...</small></span></button>'+
+    '<button class="mode" onclick="setMode(\'build\')"><span class="em">🧩</span><span><b>Собери слово</b><small>Собери слово из букв</small></span></button>'+
+    '</div>'+
+    '<div class="scorebar">Твои звёздочки: <span class="starscount">⭐ <b id="starnum">'+stars+'</b></span></div>'+
+    '<p class="parenttip">Играйте вместе и произносите вслух — так учиться веселее.<br>Если голос не играет: откройте игру именно в Chrome. Кнопка «✍ Текст» покажет задание словами.</p>';
+}
+
+function head(){
+  return '<div class="topbar"><button class="iconbtn" onclick="renderHome()">🏠</button><span style="font-size:26px">⭐ <b id="starnum">'+stars+'</b></span></div>';
+}
+
+function setMode(m){
+  if(m==='kn') return knAsk();
+  if(m==='letter') return letterAsk();
+  if(m==='syll') return syllAsk();
+  if(m==='word') return wordAsk();
+  if(m==='build') return wordBuildStart();
+}
+
+var taskHint='';
+function showTaskText(){
+  var el=document.getElementById('tasktext');
+  if(!el) return;
+  if(el.classList.contains('hidden')){ el.textContent=taskHint; el.classList.remove('hidden'); }
+  else { el.classList.add('hidden'); }
+}
+
+// ===== РЕЖИМ 1: К ИЛИ Н =====
+var knCur=null;
+function knAsk(){
+  knCur=Math.random()<0.5?'К':'Н';
+  app.innerHTML=head()+
+    '<div class="task">'+
+      '<p class="q">Какая это буква: К или Н?</p>'+
+      '<span class="bigchar" id="knchar">'+knCur+'</span>'+
+      '<div class="opts">'+
+        '<button class="opt" onclick="knPick(\'К\')">К</button>'+
+        '<button class="opt" onclick="knPick(\'Н\')">Н</button>'+
+      '</div>'+
+      '<div class="fb" id="fb"></div>'+
+      '<div class="note" id="note"></div>'+
+    '</div>';
+}
+function knPick(choice){
+  var fb=document.getElementById('fb');
+  if(choice===knCur){
+    addStar();
+    fb.className='fb good'; fb.textContent=rnd(PRAISE)+' Это буква '+(NAMES[knCur]||knCur).toUpperCase()+'!';
+    var bc=document.getElementById('knchar');
+    if(bc){ bc.classList.remove('bounce'); void bc.offsetWidth; bc.classList.add('bounce'); }
+    speak(knCur==='К'?'ка':'эн', 0.6);
+    setTimeout(knAsk, 1800);
+  } else {
+    oops();
+    fb.className='fb bad'; fb.textContent=rnd(TRYAGAIN);
+    var btns=document.querySelectorAll('.task .opt');
+    for(var i=0;i<btns.length;i++){
+      if(btns[i].textContent===choice){
+        btns[i].classList.remove('wrong'); void btns[i].offsetWidth; btns[i].classList.add('wrong');
+      }
+    }
+  }
+}
+
+// ===== РЕЖИМ 2: НАЙДИ БУКВУ (из 10) =====
+var letterTarget=null, letterWrong=0;
+function letterAsk(){
+  letterTarget=rnd(TARGETS); letterWrong=0;
+  var other=(letterTarget==='К')?'Н':'К';
+  var opts=[letterTarget, other];
+  var pool=shuffle(ALL.filter(function(l){ return l!==letterTarget && l!==other; }));
+  while(opts.length<10){ opts.push(pool.pop()); }
+  opts=shuffle(opts);
+  taskHint='Найди букву '+letterTarget;
+  var h=head()+'<div class="task"><p class="q">Найди букву среди всех!</p><div class="lettergrid">';
+  for(var i=0;i<opts.length;i++){
+    h+='<button class="lp" data-l="'+opts[i]+'" onclick="pickLetter(\''+opts[i]+'\')">'+opts[i]+'</button>';
+  }
+  h+='</div><div class="row"><button class="btn blue" onclick="speakLetter()">🔊 Повторить</button><button class="btn orange" onclick="showTaskText()">✍ Текст</button></div><div class="tasktext hidden" id="tasktext"></div><div class="fb" id="fb"></div><div class="note" id="note"></div></div>';
+  app.innerHTML=h;
+  speakLetter();
+}
+function speakLetter(){ speak('Найди букву '+(NAMES[letterTarget]||letterTarget), 0.75); }
+function pickLetter(l){
+  var fb=document.getElementById('fb');
+  if(l===letterTarget){
+    addStar();
+    fb.className='fb good'; fb.textContent=rnd(PRAISE)+' Это буква '+(NAMES[letterTarget]||letterTarget).toUpperCase()+'!';
+    setTimeout(letterAsk,1400);
+  } else {
+    oops(); letterWrong++;
+    fb.className='fb bad'; fb.textContent=rnd(TRYAGAIN);
+    var btns=document.querySelectorAll('.lettergrid .lp');
+    for(var i=0;i<btns.length;i++){
+      if(btns[i].getAttribute('data-l')===l){
+        btns[i].classList.remove('wrong'); void btns[i].offsetWidth; btns[i].classList.add('wrong');
+      }
+      if(letterWrong>=2 && btns[i].getAttribute('data-l')===letterTarget){
+        btns[i].classList.add('hint');
+      }
+    }
+  }
+}
+
+// ===== РЕЖИМ 3: НАЙДИ СЛОГ (из 5) =====
+function syllOpts(target){
+  var other=(target[0]==='К')?'Н':'К';
+  var pool=shuffle(KN_SYLL.filter(function(s){ return s!==target; }));
+  var close=[], far=[], i;
+  for(i=0;i<pool.length;i++){
+    if(pool[i][0]===target[0] || pool[i][1]===target[1]) close.push(pool[i]);
+    else far.push(pool[i]);
+  }
+  var res=[];
+  function startsWithOther(arr){
+    for(var k=0;k<arr.length;k++){ if(arr[k][0]===other) return true; }
+    return false;
+  }
+  // два «похожих» дистрактора
+  res.push(close.shift()); res.push(close.shift());
+  // обязательно хотя бы один слог с другой из наших букв (К↔Н)
+  if(!startsWithOther(res)){
+    var cand=null;
+    for(i=0;i<far.length;i++){ if(far[i][0]===other){ cand=far[i]; break; } }
+    if(!cand){ for(i=0;i<close.length;i++){ if(close[i][0]===other){ cand=close[i]; break; } } }
+    if(cand){ res.push(cand); }
+  }
+  // добираем до 4
+  while(res.length<4){
+    var s=(far.length?far.shift():(close.length?close.shift():null));
+    if(!s) break;
+    if(res.indexOf(s)<0) res.push(s);
+  }
+  return res;
+}
+var syllTarget=null, syllWrong=0;
+function syllAsk(){
+  syllTarget=rnd(KN_SYLL); syllWrong=0;
+  var distr=syllOpts(syllTarget);
+  var opts=shuffle([syllTarget].concat(distr));
+  taskHint='Найди слог '+syllTarget;
+  var h=head()+'<div class="task"><p class="q">Послушай и найди слог!</p><div class="opts">';
+  for(var i=0;i<opts.length;i++){
+    h+='<button class="opt" data-s="'+opts[i]+'" onclick="pickSyll(\''+opts[i]+'\')">'+opts[i]+'</button>';
+  }
+  h+='</div><div class="row"><button class="btn blue" onclick="speakSyll()">🔊 Повторить</button><button class="btn orange" onclick="showTaskText()">✍ Текст</button></div><div class="tasktext hidden" id="tasktext"></div><div class="fb" id="fb"></div><div class="note" id="note"></div></div>';
+  app.innerHTML=h;
+  speakSyll();
+}
+function speakSyll(){ speak(syllTarget.toLowerCase(), 0.55); }
+function pickSyll(s){
+  var fb=document.getElementById('fb');
+  if(s===syllTarget){
+    addStar();
+    fb.className='fb good'; fb.textContent=rnd(PRAISE)+' Это слог «'+s+'»!';
+    setTimeout(syllAsk,1500);
+  } else {
+    oops(); syllWrong++;
+    fb.className='fb bad'; fb.textContent=rnd(TRYAGAIN);
+    var btns=document.querySelectorAll('.task .opt');
+    for(var i=0;i<btns.length;i++){
+      if(btns[i].getAttribute('data-s')===s){
+        btns[i].classList.remove('wrong'); void btns[i].offsetWidth; btns[i].classList.add('wrong');
+      }
+      if(syllWrong>=2 && btns[i].getAttribute('data-s')===syllTarget){
+        btns[i].classList.add('hint');
+      }
+    }
+  }
+}
+
+// ===== РЕЖИМ 4: НАЙДИ СЛОВО =====
+var wordTarget=null, wordWrong=0;
+function wordAsk(){
+  wordTarget=rnd(WORDS); wordWrong=0;
+  var same=[], rest=[], i;
+  for(i=0;i<WORDS.length;i++){
+    if(WORDS[i]===wordTarget) continue;
+    if(WORDS[i][0][0]===wordTarget[0][0]) same.push(WORDS[i]); else rest.push(WORDS[i]);
+  }
+  shuffle(same); shuffle(rest);
+  var distr=[];
+  if(same.length) distr.push(same[0]);
+  for(i=0;i<rest.length && distr.length<3;i++){ if(distr.indexOf(rest[i])<0) distr.push(rest[i]); }
+  var opts=shuffle([wordTarget].concat(distr));
+  taskHint='Найди слово '+wordTarget[0];
+  var h=head()+'<div class="task"><p class="q">Послушай и найди слово!</p><span class="emoji hidden" id="wemoji"></span><div class="opts">';
+  for(i=0;i<opts.length;i++){
+    h+='<button class="opt word" data-w="'+i+'" onclick="pickWord('+i+')">'+opts[i][0]+'</button>';
+  }
+  h+='</div><div class="row"><button class="btn blue" onclick="speakWord()">🔊 Повторить</button><button class="btn orange" onclick="showTaskText()">✍ Текст</button></div><div class="tasktext hidden" id="tasktext"></div><div class="fb" id="fb"></div><div class="note" id="note"></div></div>';
+  app.innerHTML=h;
+  window._wordOpts=opts;
+  speakWord();
+}
+function speakWord(){ speak(wordTarget[0].toLowerCase(), 0.55); }
+function pickWord(i){
+  var fb=document.getElementById('fb');
+  if(window._wordOpts && window._wordOpts[i]===wordTarget){
+    addStar();
+    var em=document.getElementById('wemoji');
+    if(em){ em.textContent=wordTarget[1]; em.classList.remove('hidden'); }
+    fb.className='fb good'; fb.textContent=rnd(PRAISE)+' Это «'+wordTarget[0]+'»!';
+    setTimeout(wordAsk,2200);
+  } else {
+    oops(); wordWrong++;
+    fb.className='fb bad'; fb.textContent=rnd(TRYAGAIN);
+    var btns=document.querySelectorAll('.task .opt');
+    for(var j=0;j<btns.length;j++){
+      if(btns[j].getAttribute('data-w')===String(i)){
+        btns[j].classList.remove('wrong'); void btns[j].offsetWidth; btns[j].classList.add('wrong');
+      }
+      if(wordWrong>=2 && window._wordOpts && window._wordOpts[parseInt(btns[j].getAttribute('data-w'),10)]===wordTarget){
+        btns[j].classList.add('hint');
+      }
+    }
+  }
+}
+
+// ===== РЕЖИМ 5: СОБЕРИ СЛОВО =====
+var bw_={word:null};
+function wordBuildStart(){
+  var w=rnd(BUILD);
+  while(bw_.word && w[0]===bw_.word[0]){ w=rnd(BUILD); }
+  var tiles=[];
+  for(var i=0;i<w[0].length;i++){ tiles.push({ch:w[0][i], i:i}); }
+  shuffle(tiles);
+  bw_={word:w, emoji:w[1], tiles:tiles, used:[], pos:0, lastWrong:-1};
+  renderBuild();
+}
+function renderBuild(done){
+  var word=bw_.word[0], n=word.length;
+  var slotsHtml='';
+  for(var i=0;i<n;i++){
+    if(done || i<bw_.pos){ slotsHtml+='<span class="slot filled">'+word[i]+'</span>'; }
+    else { slotsHtml+='<span class="slot"></span>'; }
+  }
+  var tilesHtml='';
+  for(var t=0;t<bw_.tiles.length;t++){
+    var cls='tile'+(bw_.used.indexOf(t)>=0?' used':'')+(bw_.lastWrong===t?' wrong':'');
+    tilesHtml+='<button class="'+cls+'" onclick="tapTile('+t+')">'+bw_.tiles[t].ch+'</button>';
+  }
+  var doneHtml=done?('<span class="emoji">'+bw_.emoji+'</span>'):'';
+  app.innerHTML=head()+
+    '<div class="task">'+
+      '<p class="q">Собери слово по буквам!</p>'+
+      doneHtml+
+      '<div class="slots">'+slotsHtml+'</div>'+
+      '<div class="opts">'+tilesHtml+'</div>'+
+      '<div class="fb" id="fb"></div>'+
+      '<div class="note" id="note"></div>'+
+    '</div>'+
+    '<div class="row"><button class="btn gray" onclick="wordBuildStart()">↻ Другое слово</button></div>';
+  bw_.lastWrong=-1;
+}
+function tapTile(idx){
+  if(bw_.used.indexOf(idx)>=0) return;
+  var t=bw_.tiles[idx];
+  if(t.ch===bw_.word[0].charAt(bw_.pos)){
+    bw_.used.push(idx); bw_.pos++; bw_.lastWrong=-1; ding();
+    if(bw_.pos>=bw_.word[0].length){
+      addStar();
+      renderBuild(true);
+      var fb=document.getElementById('fb');
+      fb.className='fb good'; fb.textContent=rnd(PRAISE)+' Это слово «'+bw_.word[0]+'»!';
+      speak(bw_.word[0].toLowerCase(), 0.55);
+    } else {
+      renderBuild(false);
+    }
+  } else {
+    oops(); bw_.lastWrong=idx;
+    renderBuild(false);
+    var fb2=document.getElementById('fb');
+    fb2.className='fb bad'; fb2.textContent=rnd(TRYAGAIN);
+  }
+}
+
+// ===== Старт =====
+try{ initVoice(); renderHome(); }catch(e){ reportErr('не запустилась главная страница: '+(e&&e.message?e.message:e)); }
+</script>
+</body>
+</html>

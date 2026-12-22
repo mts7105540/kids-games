@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Букварик — играем и учимся читать</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:'Comic Sans MS','Segoe UI',system-ui,sans-serif;background:linear-gradient(160deg,#fff3d6,#ffd9e3 55%,#cfe9ff);min-height:100vh;color:#333;user-select:none;-webkit-user-select:none}
+#app{max-width:780px;margin:0 auto;padding:14px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.iconbtn{font-size:30px;background:#fff;border:none;border-radius:16px;padding:10px 16px;box-shadow:0 4px 10px rgba(0,0,0,.12);cursor:pointer}
+h1{text-align:center;font-size:36px;margin:8px 0 4px}
+.subtitle{text-align:center;margin:0 0 18px;color:#666;font-size:18px}
+.modes{display:flex;flex-direction:column;gap:16px}
+.mode{display:flex;align-items:center;gap:16px;background:#fff;border:none;border-radius:24px;padding:16px 20px;font-size:26px;cursor:pointer;box-shadow:0 6px 14px rgba(0,0,0,.10);transition:transform .15s;font-family:inherit;text-align:left}
+.mode:hover{transform:scale(1.02)}
+.mode .em{font-size:48px}
+.mode small{display:block;font-size:17px;color:#777;font-weight:normal;margin-top:2px}
+.scorebar{text-align:center;margin-top:18px;font-size:26px;background:#fff;border-radius:18px;padding:12px;box-shadow:0 4px 10px rgba(0,0,0,.08)}
+.parenttip{text-align:center;margin-top:10px;color:#777;font-size:14px;line-height:1.5}
+.tabs{display:flex;gap:8px;justify-content:center;margin:6px 0 14px;flex-wrap:wrap}
+.tab{border:none;border-radius:999px;padding:12px 20px;font-size:21px;background:rgba(255,255,255,.8);cursor:pointer;font-family:inherit;box-shadow:0 3px 8px rgba(0,0,0,.08)}
+.tab.active{background:#4caf50;color:#fff}
+.task{background:#fff;border-radius:26px;padding:24px 16px;text-align:center;box-shadow:0 6px 14px rgba(0,0,0,.10)}
+.q{font-size:28px;margin:2px 0 18px;font-weight:bold}
+.bigchar{font-size:150px;line-height:1.1;display:inline-block;font-weight:bold;color:#e65100}
+.bigchar.bounce{animation:bounce .5s}
+@keyframes bounce{0%,100%{transform:scale(1)}40%{transform:scale(1.25)}}
+.emoji{font-size:100px;display:block;line-height:1.2}
+.bigword{font-size:72px;letter-spacing:10px;color:#1a237e;font-weight:bold;display:inline-block}
+.bigline{font-size:32px;letter-spacing:2px;color:#1a237e;font-weight:bold;display:block;line-height:1.6;padding:4px 0}
+.bigword.bounce{animation:bounce .5s}
+.opts{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.opt{background:#fff;border:5px solid #ffd54f;border-radius:22px;font-size:84px;min-width:120px;padding:12px 18px;cursor:pointer;font-family:inherit;box-shadow:0 5px 12px rgba(0,0,0,.12);transition:transform .12s;line-height:1.1}
+.opt.word{font-size:42px;min-width:170px;letter-spacing:4px}
+.opt.emoji{font-size:58px;min-width:160px}
+.opt .capt{font-size:26px;letter-spacing:3px}
+.opt:active{transform:scale(.94)}
+.opt.hint{border-color:#4caf50;animation:pulse 1s infinite}
+.opt.wrong{animation:shake .4s;border-color:#ef5350}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(76,175,80,.5)}50%{box-shadow:0 0 0 16px rgba(76,175,80,0)}}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.btn{border:none;border-radius:20px;padding:16px 24px;font-size:24px;cursor:pointer;font-family:inherit;box-shadow:0 4px 10px rgba(0,0,0,.12);transition:transform .12s}
+.btn:active{transform:scale(.94)}
+.btn.green{background:#66bb6a;color:#fff}
+.btn.blue{background:#42a5f5;color:#fff}
+.btn.orange{background:#ffa726;color:#fff}
+.btn.red{background:#ef9a9a;color:#7a2c2c}
+.btn.gray{background:#eceff1}
+.fb{min-height:34px;font-size:27px;margin-top:14px;font-weight:bold}
+.fb.good{color:#2e7d32}
+.fb.bad{color:#c62828}
+.note{background:#fff3cd;border-radius:14px;padding:10px 14px;font-size:19px;margin-top:12px;display:none}
+.tasktext{font-size:34px;color:#1a237e;margin-top:14px;font-weight:bold}
+.starscount{font-size:26px}
+#confetti{position:fixed;top:-30px;left:0;right:0;height:100vh;pointer-events:none;overflow:hidden;z-index:50}
+.cf{position:absolute;font-size:22px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(112vh) rotate(540deg)}}
+.banner{position:fixed;top:38%;left:50%;transform:translate(-50%,-50%) scale(.4);background:#fff;border-radius:28px;padding:26px 40px;font-size:34px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:60;opacity:0;transition:all .35s;max-width:90vw}
+.banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.hidden{display:none}
+.lettergrid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:6px}
+.lp{border:4px solid #ffd54f;background:#fff;border-radius:18px;font-size:46px;padding:14px 0;cursor:pointer;font-family:inherit;box-shadow:0 4px 10px rgba(0,0,0,.10);transition:transform .12s}
+.lp:active{transform:scale(.94)}
+.lp.wrong{animation:shake .4s;border-color:#ef5350}
+.lp.hint{border-color:#4caf50;animation:pulse 1s infinite}
+.slots{margin:8px 0 6px;min-height:104px}
+.slot{display:inline-block;width:88px;height:104px;border:4px dashed #90caf9;border-radius:16px;margin:4px;font-size:62px;line-height:96px;vertical-align:top;font-weight:bold;color:#1a237e}
+.slot.filled{border-style:solid;border-color:#66bb6a;background:#e8f5e9;animation:bounce .4s}
+.tile{width:88px;height:104px;border:5px solid #ffca28;border-radius:16px;margin:4px;font-size:62px;line-height:92px;background:#fff;cursor:pointer;font-family:inherit;font-weight:bold;color:#e65100;box-shadow:0 4px 10px rgba(0,0,0,.12);transition:transform .12s}
+.tile:active{transform:scale(.94)}
+.tile.used{border-color:#66bb6a;background:#c8e6c9;color:#2e7d32;opacity:.55;pointer-events:none}
+.tile.wrong{animation:shake .4s;border-color:#ef5350}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="confetti"></div>
+<div id="banner" class="banner"></div>
+<script>
+'use strict';
+// ===== Наши буквы =====
+var VOW=['А','О','У','Ы','И'];
+var CON=['П','Р','С','Т','Х','М','Н','К','Ш','Л','З','Й'];
+var NAMES={А:'а',О:'о',У:'у',Ы:'ы',И:'и',П:'пэ',Р:'эр',С:'эс',Т:'тэ',Х:'ха',М:'эм',Н:'эн',К:'ка',Ш:'ша',Л:'эль',З:'зэ',Й:'и краткое'};
+var WORDS=[
+ ['МАМА','👩'],['ПАПА','👨'],['РАК','🦞'],['МАК','🌸'],['ЛУК','🧅'],
+ ['НОС','👃'],['СОК','🥤'],['МЫЛО','🧼'],['КОШКА','🐱'],['МЫШКА','🐭'],
+ ['КАША','🥣'],['ШАПКА','🧢'],['ЛАПА','🐾'],['САНИ','🛷'],['ХАТА','🏠'],
+ ['САЛАТ','🥗'],['КИНО','🎬'],['МАРКА','📮'],['МОСТ','🌉'],['КАРТА','🗺️'],
+ ['ПОРТ','⚓'],['КУСТ','🌳'],['ЛИСТ','🍃'],['РОТ','👄'],['КОСА','🪮'],
+ ['МОЛОКО','🥛'],['МАСЛО','🧈'],['ПАЛАТКА','⛺'],
+ ['ЗИМА','❄️'],['ЗОНТ','☂️'],['КОЗА','🐐'],['РОЗА','🌹'],['ЗАКАТ','🌅'],['ЗНАК','🪧'],['УЗОР','🎨'],
+ ['МОЙ','🫧'],['ЛАЙК','👍'],['САЙТ','🌐'],['КРАЙ','🏞️'],['МАЙКА','👕']
+];
+var SHORT=WORDS.filter(function(w){ return w[0].length<=4; });
+var PRAISE=['Молодец!','Здорово!','Ух ты!','Так держать!','Ты супер!','Умница!','Точно так!'];
+var TRYAGAIN=['Почти! Попробуй ещё','Не страшно, попробуй ещё','Ещё разок!','Почти-почти!'];
+var ALL=VOW.concat(CON);
+
+var app=document.getElementById('app');
+var stars=0;
+try{ stars=parseInt(localStorage.getItem('bukvarik_stars')||'0',10)||0; }catch(e){}
+function saveStars(){ try{ localStorage.setItem('bukvarik_stars',String(stars)); }catch(e){} }
+function updStars(){ var el=document.getElementById('starnum'); if(el){ el.textContent=stars; } }
+
+function rnd(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function pickOthers(pool, exclude, n){
+  var rest=shuffle(pool.filter(function(x){return x!==exclude;}));
+  return rest.slice(0,n);
+}
+
+// ===== Озвучка =====
+var voiceRu=null, voiceChecked=false, soundWarned=false;
+function initVoice(){
+  if(!('speechSynthesis' in window)) return;
+  function pick(){
+    var vs=window.speechSynthesis.getVoices();
+    if(vs && vs.length){
+      voiceChecked=true;
+      for(var i=0;i<vs.length;i++){ if(vs[i].lang && vs[i].lang.toLowerCase().indexOf('ru')===0){ voiceRu=vs[i]; break; } }
+    }
+  }
+  pick();
+  if(window.speechSynthesis.onvoiceschanged!==undefined){ window.speechSynthesis.onvoiceschanged=pick; }
+  // на Android голоса подтягиваются с задержкой — пробуем ещё пару раз
+  setTimeout(pick,600); setTimeout(pick,1500);
+}
+function soundAdvice(){
+  if(soundWarned) return;
+  soundWarned=true;
+  note('Звук не завёлся. На Android: Настройки → Система → Синтез речи → включи «Речевые сервисы Google». Потом закрой и снова открой игру.');
+}
+function speak(text, rate){
+  if(!('speechSynthesis' in window)){ soundAdvice(); return; }
+  try{
+    var ss=window.speechSynthesis;
+    ss.cancel();
+    setTimeout(function(){
+      var u=new SpeechSynthesisUtterance(text);
+      u.lang='ru-RU';
+      if(voiceRu) u.voice=voiceRu;
+      u.rate=rate||0.75; u.pitch=1.15; u.volume=1;
+      u.onerror=function(){ soundAdvice(); };
+      try{ ss.speak(u); }catch(e){ soundAdvice(); return; }
+      // страховка для Xiaomi/Redmi: если через 700 мс тишина — пробуем ещё раз
+      setTimeout(function(){
+        if(!ss.speaking && !ss.pending){
+          try{
+            var u2=new SpeechSynthesisUtterance(text);
+            u2.lang='ru-RU';
+            if(voiceRu) u2.voice=voiceRu;
+            u2.rate=rate||0.75; u2.pitch=1.15;
+            u2.onerror=function(){ soundAdvice(); };
+            ss.speak(u2);
+          }catch(e){}
+        }
+      },700);
+    },80);
+  }catch(e){ soundAdvice(); }
+}
+function note(msg){
+  var el=document.getElementById('note');
+  if(el){ el.textContent=msg; el.style.display='block'; setTimeout(function(){ el.style.display='none'; }, 4000); }
+}
+
+// ===== Звуки-похвалы =====
+var AC=null;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return AC; }
+function tone(freq, start, dur, type, vol){
+  var a=ac(); if(!a) return;
+  var o=a.createOscillator(), g=a.createGain();
+  o.type=type||'sine'; o.frequency.value=freq;
+  g.gain.setValueAtTime(vol||0.12, a.currentTime+start);
+  g.gain.exponentialRampToValueAtTime(0.001, a.currentTime+start+dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(a.currentTime+start); o.stop(a.currentTime+start+dur+0.05);
+}
+function ding(){ tone(660,0,.15,'triangle',.15); tone(880,.12,.25,'triangle',.15); }
+function fanfare(){ tone(523,0,.15,'triangle',.14); tone(659,.13,.15,'triangle',.14); tone(784,.26,.3,'triangle',.16); }
+function oops(){ tone(220,0,.2,'sawtooth',.06); }
+
+// ===== Конфетти и баннеры =====
+var CF_EMOJI=['⭐','🎉','🌟','🎊','🎈','💫'];
+function confetti(n){
+  n=n||36;
+  var layer=document.getElementById('confetti');
+  for(var i=0;i<n;i++){
+    var s=document.createElement('span');
+    s.className='cf';
+    s.textContent=rnd(CF_EMOJI);
+    s.style.left=(Math.random()*100)+'%';
+    s.style.animationDuration=(1.1+Math.random()*1.2)+'s';
+    s.style.fontSize=(16+Math.random()*18)+'px';
+    layer.appendChild(s);
+    (function(el){ setTimeout(function(){ el.remove(); }, 2600); })(s);
+  }
+}
+var bannerTimer=null;
+function banner(text){
+  var b=document.getElementById('banner');
+  b.innerHTML=text;
+  b.classList.add('show');
+  if(bannerTimer) clearTimeout(bannerTimer);
+  bannerTimer=setTimeout(function(){ b.classList.remove('show'); }, 2000);
+}
+
+function addStar(){
+  stars++; saveStars(); updStars();
+  var before=Math.floor((stars-1)/10), after=Math.floor(stars/10);
+  if(after>before){ fanfare(); confetti(70); banner('🎉 Уровень '+after+' пройден!<br>Ты молодец!'); }
+  else { ding(); confetti(26); }
+}
+
+// ===== Навигация =====
+function goHome(){ renderHome(); }
+function renderHome(){
+  app.innerHTML=
+    '<h1>📚 Букварик</h1>'+
+    '<p class="subtitle">Играем и учимся читать!</p>'+
+    '<div class="modes">'+
+    '<button class="mode" onclick="go(\'letters\')"><span class="em">🔤</span><span><b>Буквы</b><small>Назови и найди букву</small></span></button>'+
+    '<button class="mode" onclick="go(\'syll\')"><span class="em">🔗</span><span><b>Слоги</b><small>Читай сам, найди слог, все слоги по букве</small></span></button>'+
+    '<button class="mode" onclick="go(\'word\')"><span class="em">📖</span><span><b>Слова</b><small>Читай сам, найди слово, собери слово</small></span></button>'+
+    '<button class="mode" onclick="go(\'sent\')"><span class="em">📜</span><span><b>Предложения</b><small>Читай предложения сам</small></span></button>'+
+    '</div>'+
+    '<div class="scorebar">Твои звёздочки: <span class="starscount">⭐ <b id="starnum">'+stars+'</b></span></div>'+
+    '<p class="parenttip">Играйте вместе и произносите вслух — так учиться веселее.<br>Если голос не играет: откройте игру именно в Chrome. Кнопка «✍ Текст» покажет задание словами.</p>';
+}
+
+// ===== Общая шапка режима =====
+var TABS={
+  letters:[{id:'name',label:'🙋 Назови букву'},{id:'find',label:'🔎 Найди букву'}],
+  syll:[{id:'read',label:'📖 Читай сам'},{id:'find',label:'👂 Найди слог'},{id:'letter',label:'🔤 По букве'}],
+  word:[{id:'read',label:'📖 Читай сам'},{id:'find',label:'👂 Найди слово'},{id:'build',label:'🧩 Собери слово'}],
+  sent:[{id:'read',label:'📖 Читай сам'}]
+};
+function head(mode, activeTab){
+  var tabs=TABS[mode], t='';
+  for(var i=0;i<tabs.length;i++){
+    t+='<button class="tab'+(tabs[i].id===activeTab?' active':'')+'" onclick="go(\''+mode+'\',\''+tabs[i].id+'\')">'+tabs[i].label+'</button>';
+  }
+  return '<div class="topbar"><button class="iconbtn" onclick="goHome()">🏠</button><span style="font-size:26px">⭐ <b id="starnum">'+stars+'</b></span></div><div class="tabs">'+t+'</div>';
+}
+
+function go(mode, sub){
+  if(mode==='letters') return renderLetters(sub||'name');
+  if(mode==='syll') return renderSyll(sub||'read');
+  if(mode==='word') return renderWord(sub||'read');
+  if(mode==='sent') return renderSent();
+}
+
+// ===== РЕЖИМ 1: БУКВЫ =====
+function renderLetters(sub){
+  var html=head('letters',sub);
+  if(sub==='name') html+=lettersName();
+  else html+='<div class="task" id="findarea"></div><div class="fb" id="fb" style="text-align:center"></div><div class="note" id="note"></div>';
+  app.innerHTML=html;
+  if(sub==='find'){ askFindLetter(); }
+}
+
+var curLetter=null;
+function lettersName(){
+  curLetter=rnd(ALL);
+  return '<div class="task">'+
+    '<p class="q">Скажи вслух, какая это буква!</p>'+
+    '<span class="bigchar" id="bigchar">'+curLetter+'</span>'+
+    '<div class="row">'+
+      '<button class="btn green" onclick="checkName(true)">✅ Я назвал!</button>'+
+      '<button class="btn blue" onclick="checkName(false)">🔊 Послушать</button>'+
+    '</div>'+
+    '<div class="fb" id="fb"></div>'+
+    '<div class="note" id="note"></div>'+
+  '</div>'+
+  '<div class="row"><button class="btn gray" onclick="renderLetters(\'name\')">↻ Другая буква</button></div>';
+}
+
+function checkName(saidIt){
+  speak(NAMES[curLetter]||curLetter, 0.6);
+  if(saidIt){
+    addStar();
+    var fb=document.getElementById('fb');
+    fb.className='fb good'; fb.textContent=rnd(PRAISE)+' Это буква '+(NAMES[curLetter]||curLetter).toUpperCase()+'!';
+    var bc=document.getElementById('bigchar');
+    if(bc){ bc.classList.remove('bounce'); void bc.offsetWidth; bc.classList.add('bounce'); }
+    setTimeout(function(){ renderLetters('name'); }, 1700);
+  } else {
+    var fb2=document.getElementById('fb');
+    fb2.className='fb bad'; fb2.textContent='Слушаем ещё раз...';
+  }
+}
+
+var findLetterTarget=null, findLetterWrong=0;
+function askFindLetter(){
+  findLetterTarget=rnd(ALL); findLetterWrong=0;
+  var opts=shuffle([findLetterTarget].concat(pickOthers(ALL,findLetterTarget,9)));
+  var area=document.getElementById('findarea');
+  taskHint='Найди букву '+findLetterTarget;
+  var h='<p class="q">Найди букву среди всех!</p><div class="lettergrid">';
+  for(var i=0;i<opts.length;i++){
+    h+='<button class="lp" data-l="'+opts[i]+'" onclick="pickLetter(\''+opts[i]+'\')">'+opts[i]+'</button>';
+  }
+  h+='</div><div class="row"><button class="btn blue" onclick="speakFindLetter()">🔊 Повторить</button><button class="btn orange" onclick="showTaskText()">✍ Текст</button></div><div class="tasktext hidden" id="tasktext"></div>';
+  area.innerHTML=h;
+  speakFindLetter();
+}
+var taskHint='';
+function showTaskText(){
+  var el=document.getElementById('tasktext');
+  if(!el) return;
+  if(el.classList.contains('hidden')){ el.textContent=taskHint; el.classList.remove('hidden'); }
+  else { el.classList.add('hidden'); }
+}
+function speakFindLetter(){
+  speak('Найди букву '+(NAMES[findLetterTarget]||findLetterTarget), 0.75);
+}
+function pickLetter(l){
+  var fb=document.getElementById('fb');
+  if(l===findLetterTarget){
+    addStar();
+    fb.className='fb good'; fb.textContent=rnd(PRAISE)+' Это буква '+(NAMES[findLetterTarget]||findLetterTarget).toUpperCase()+'!';
+    setTimeout(askFindLetter,1300);
+  } else {
+    oops(); findLetterWrong++;
+    fb.className='fb bad'; fb.textContent=rnd(TRYAGAIN);
+    var btns=document.querySelectorAll('#findarea .lp');
+    for(var i=0;i<btns.length;i++){
+      if(btns[i].getAttribute('data-l')===l){
+        btns[i].classList.remove('wrong'); void btns[i].offsetWidth; btns[i].classList.add('wrong');
+      }
+      if(findLetterWrong>=2 && btns[i].getAttribute('data-l')===findLetterTarget){
+        btns[i].classList.add('hint');
+      }
+    }
+  }
+}
+
+// ===== РЕЖИМ 2: СЛОГИ =====
+function makeSyllable(){
+  var c=rnd(CON), v=rnd(VOW);
+  if(Math.random()<0.6){
+    if(c==='Ш' && v==='Ы') v='И'; // ШИ пишем через И
+    if(c==='Й') v=rnd(['О','У']); // ЙА и ЙЫ не бывает — только ЙО и ЙУ
+    return c+v;
+  }
+  if(c==='Й') v=rnd(['А','О','У','И']); // ЫЙ не бывает — только АЙ ОЙ УЙ ИЙ
+  return v+c;
+}
+
+function renderSyll(sub){
+  var html=head('syll',sub);
+  if(sub==='read') html+=syllRead();
+  else if(sub==='letter') html+=syllLetterPick();
+  else html+='<div class="task" id="findarea"></div><div class="fb" id="fb" style="text-align:center"></div><div class="note" id="note"></div>';
+  app.innerHTML=html;
+  if(sub==='find'){ askFindSyll(); }
+}
+
+var curSyll=null;
+function syllRead(){
+  curSyll=makeSyllable();
+  return '<div class="task">'+
+    '<p class="q">Прочитай слог сам, потом проверь!</p>'+
+    '<span class="bigword" id="bigword">'+curSyll+'</span>'+
+    '<div class="row">'+
+      '<button class="btn green" onclick="checkRead(true)">⭐ Я прочитал!</button>'+
+      '<button class="btn blue" onclick="checkRead(false)">🔊 Послушать</button>'+
+    '</div>'+
+    '<div class="fb" id="fb"></div>'+
+    '<div class="note" id="note"></div>'+
+  '</div>'+
+  '<div class="row"><button class="btn gray" onclick="renderSyll(\'read\')">↻ Другой слог</button></div>';
+}
+
+function checkRead(saidIt){
+  speak(curSyll.toLowerCase(), 0.6);
+  if(saidIt){
+    addStar();
+    var fb=document.getElementById('fb');
+    fb.className='fb good'; fb.textContent=rnd(PRAISE)+' Это слог «'+curSyll+'»!';
+    var bw=document.getElementById('bigword');
+    if(bw){ bw.classList.remove('bounce'); void bw.offsetWidth; bw.classList.add('bounce'); }
+    setTimeout(function(){ renderSyll('read'); }, 1800);
+  } else {
+    var fb2=document.getElementById('fb');
+    fb2.className='fb bad'; fb2.textContent='Слушаем ещё раз...';
+  }
+}
+
+// --- обучение: все слоги с выбранной буквой ---
+var syllLetter=null, syllList=[], syllIdx=0;
+function syllLetterPick(){
+  var h='<div class="task"><p class="q">Выбери букву — прочитаем все её слоги!</p><div class="lettergrid">';
+  for(var i=0;i<ALL.length;i++){
+    h+='<button class="lp" onclick="syllStart(\''+ALL[i]+'\')">'+ALL[i]+'</button>';
+  }
+  h+='</div><div class="note" id="note"></div></div>';
+  return h;
+}
+function syllStart(letter){
+  syllLetter=letter; syllList=[]; syllIdx=0;
+  for(var i=0;i<VOW.length;i++){
+    var v=VOW[i];
+    if(letter==='Ш'&&v==='Ы') continue; // для Ш только ШИ, без дубликата
+    if(letter==='Й'&&v!=='О'&&v!=='У') continue; // для Й только ЙО и ЙУ
+    syllList.push(letter+v);
+  }
+  var closedV=['А','О','У','И'];
+  for(var j=0;j<closedV.length;j++){ syllList.push(closedV[j]+letter); }
+  syllCard();
+}
+function syllCard(){
+  var s=syllList[syllIdx];
+  app.innerHTML=head('syll','letter')+
+    '<div class="task">'+
+      '<p class="q">Буква '+syllLetter+' · слог '+(syllIdx+1)+' из '+syllList.length+'</p>'+
+      '<span class="bigword" id="bigword">'+s+'</span>'+
+      '<div class="row">'+
+        '<button class="btn green" onclick="syllNext()">⭐ Прочитал</button>'+
+        '<button class="btn blue" onclick="speakSyllCur()">🔊 Послушать</button>'+
+      '</div>'+
+      '<div class="note" id="note"></div>'+
+    '</div>'+
+    '<div class="row">'+
+      '<button class="btn gray" onclick="renderSyll(\'letter\')">↻ Другая буква</button>'+
+    '</div>';
+}
+function speakSyllCur(){ speak(syllList[syllIdx].toLowerCase(),0.55); }
+function syllNext(){
+  addStar();
+  syllIdx++;
+  if(syllIdx>=syllList.length){
+    fanfare(); confetti(60);
+    banner('🎉 Все слоги с буквой '+syllLetter+' прочитаны!');
+    setTimeout(function(){ renderSyll('letter'); }, 2200);
+  } else {
+    syllCard();
+  }
+}
+
+var findSyllTarget=null, findSyllWrong=0;
+function askFindSyll(){
+  findSyllTarget=makeSyllable(); findSyllWrong=0;
+  var opts=[findSyllTarget];
+  while(opts.length<5){
+    var s=makeSyllable();
+    if(opts.indexOf(s)<0 && s[0]!==findSyllTarget[0]) opts.push(s);
+  }
+  opts=shuffle(opts);
+  taskHint='Найди слог '+findSyllTarget;
+  var area=document.getElementById('findarea');
+  var h='<p class="q">Послушай и найди слог!</p><div class="opts">';
+  for(var i=0;i<opts.length;i++){
+    h+='<button class="opt" data-s="'+opts[i]+'" onclick="pickSyll(\''+opts[i]+'\')">'+opts[i]+'</button>';
+  }
+  h+='</div><div class="row"><button class="btn blue" onclick="speakFindSyll()">🔊 Повторить</button><button class="btn orange" onclick="showTaskText()">✍ Текст</button></div><div class="tasktext hidden" id="tasktext"></div>';
+  area.innerHTML=h;
+  speakFindSyll();
+}
+function speakFindSyll(){ speak(findSyllTarget.toLowerCase(), 0.55); }
+function pickSyll(s){
+  var fb=document.getElementById('fb');
+  if(s===findSyllTarget){
+    addStar();
+    fb.className='fb good'; fb.textContent=rnd(PRAISE)+' Это слог «'+s+'»!';
+    setTimeout(askFindSyll,1400);
+  } else {
+    oops(); findSyllWrong++;
+    fb.className='fb bad'; fb.textContent=rnd(TRYAGAIN);
+    var btns=document.querySelectorAll('#findarea .opt');
+    for(var i=0;i<btns.length;i++){
+      if(btns[i].getAttribute('data-s')===s){
+        btns[i].classList.remove('wrong'); void btns[i].offsetWidth; btns[i].classList.add('wrong');
+      }
+      if(findSyllWrong>=2 && btns[i].getAttribute('data-s')===findSyllTarget){
+        btns[i].classList.add('hint');
+      }
+    }
+  }
+}
+
+// ===== РЕЖИМ 3: СЛОВА =====
+function renderWord(sub){
+  var html=head('word',sub);
+  if(sub==='read') html+=wordRead();
+  else if(sub==='build') html+='<div id="buildarea"></div>';
+  else html+='<div class="task" id="findarea"></div><div class="fb" id="fb" style="text-align:center"></div><div class="note" id="note"></div>';
+  app.innerHTML=html;
+  if(sub==='find'){ askFindWord(); }
+  if(sub==='build'){ wordBuildStart(); }
+}
+
+var curWord=null;
+function wordRead(){
+  curWord=rnd(WORDS);
+  // Картинки нет — чтобы ребёнок читал, а не отгадывал. Появится после верного ответа!
+  return '<div class="task">'+
+    '<p class="q">Прочитай слово сам и проверь!</p>'+
+    '<span class="emoji hidden" id="wemoji">'+curWord[1]+'</span>'+
+    '<span class="bigword" id="bigword">'+splitSyll(curWord[0])+'</span>'+
+    '<div class="row">'+
+      '<button class="btn green" onclick="checkWord(true)">⭐ Я прочитал!</button>'+
+      '<button class="btn blue" onclick="checkWord(false)">🔊 Послушать</button>'+
+    '</div>'+
+    '<div class="fb" id="fb"></div>'+
+    '<div class="note" id="note"></div>'+
+  '</div>'+
+  '<div class="row"><button class="btn gray" onclick="renderWord(\'read\')">↻ Другое слово</button></div>';
+}
+
+function checkWord(saidIt){
+  speak(curWord[0].toLowerCase(), 0.55);
+  if(saidIt){
+    addStar();
+    var em=document.getElementById('wemoji');
+    if(em) em.classList.remove('hidden');
+    var fb=document.getElementById('fb');
+    fb.className='fb good'; fb.textContent=rnd(PRAISE)+' Это слово «'+curWord[0]+'»!';
+    var bw=document.getElementById('bigword');
+    if(bw){ bw.classList.remove('bounce'); void bw.offsetWidth; bw.classList.add('bounce'); }
+    setTimeout(function(){ renderWord('read'); }, 2200);
+  } else {
+    var fb2=document.getElementById('fb');
+    fb2.className='fb bad'; fb2.textContent='Слушаем ещё раз...';
+  }
+}
+
+// ===== РЕЖИМ 4: ПРЕДЛОЖЕНИЯ =====
+var SENTENCES=[
+ 'МАМА МЫЛА РАМУ.',
+ 'МАМА МЫЛА ТАНК.',
+ 'ПАПА МЫЛ САНИ.',
+ 'САША И МАША МАШУТ РУКУ.',
+ 'КОШКА ПИЛА МОЛОКО.',
+ 'МЫШКА И КОШКА.',
+ 'У МАМЫ РОЗА.',
+ 'У КОШКИ КАША.',
+ 'КАША У САШИ.',
+ 'МИША УСТАЛ И СПАЛ.',
+ 'ОСА МАХАЛА ЛАПОЙ.',
+ 'КРОТ КОПАЛ И УСТАЛ.',
+ 'ЛАМПА У СТОЛА.',
+ 'ШАПКА У МИШИ.'
+];
+// чёрточки между слогами для чтения (КАР-ТА, МОЙ-КА, КИ-НО); озвучка — без них
+function splitSyll(w){
+  var V='АЕЁИОУЫЭЮЯ', parts=[], cur='', hasVow=false;
+  for(var i=0;i<w.length;i++){
+    var c=w[i], nxt=w[i+1]||'';
+    if(V.indexOf(c)<0){
+      if(hasVow && nxt!=='' && (V.indexOf(nxt)>=0 || (nxt==='Й' && V.indexOf(w[i+2]||'')>=0))){ parts.push(cur); cur=''; hasVow=false; }
+      cur+=c; continue;
+    }
+    cur+=c; hasVow=true;
+    if(nxt===''){ parts.push(cur); cur=''; hasVow=false; }
+  }
+  if(cur) parts.push(cur);
+  return parts.join('-');
+}
+function syllText(sent){
+  var words=sent.replace('.','').split(' ');
+  var out=[];
+  for(var i=0;i<words.length;i++){ out.push(splitSyll(words[i])); }
+  return out.join(' ');
+}
+var curSent=null;
+function sentPick(){
+  var s=rnd(SENTENCES);
+  while(SENTENCES.length>1 && s===curSent){ s=rnd(SENTENCES); }
+  curSent=s;
+}
+function renderSent(){
+  var html=head('sent','read');
+  html+='<div class="task" id="sentarea"></div>';
+  app.innerHTML=html;
+  sentNext();
+}
+function sentNext(){
+  sentPick();
+  document.getElementById('sentarea').innerHTML=
+    '<p class="q">Прочитай предложение сам и проверь!</p>'+
+    '<span class="bigline" id="bigline">'+syllText(curSent)+'</span>'+
+    '<div class="row">'+
+      '<button class="btn green" onclick="checkSent(true)">⭐ Я прочитал!</button>'+
+      '<button class="btn blue" onclick="checkSent(false)">🔊 Послушать</button>'+
+    '</div>'+
+    '<div class="fb" id="fb"></div>'+
+    '<div class="note" id="note"></div>'+
+    '<div class="row"><button class="btn gray" onclick="sentNext()">↻ Другое предложение</button></div>';
+}
+function checkSent(saidIt){
+  speak(curSent.toLowerCase().replace('.',''), 0.72);
+  var fb=document.getElementById('fb');
+  if(saidIt){
+    addStar();
+    fb.className='fb good'; fb.textContent=rnd(PRAISE)+' «'+curSent+'»';
+    var bl=document.getElementById('bigline');
+    if(bl){ bl.classList.remove('bounce'); void bl.offsetWidth; bl.classList.add('bounce'); }
+    setTimeout(function(){ sentNext(); }, 2600);
+  } else {
+    fb.className='fb bad'; fb.textContent='Слушаем ещё раз...';
+  }
+}
+
+// --- собери слово из букв ---
+var bw_={word:null,emoji:'',tiles:[],used:[],pos:0,lastWrong:-1};
+function wordBuildStart(){
+  var w=rnd(SHORT);
+  while(bw_.word && w[0]===bw_.word[0]){ w=rnd(SHORT); }
+  var tiles=[];
+  for(var i=0;i<w[0].length;i++){ tiles.push({ch:w[0][i], i:i}); }
+  shuffle(tiles);
+  bw_={word:w, emoji:w[1], tiles:tiles, used:[], pos:0, lastWrong:-1};
+  renderBuild();
+}
+function renderBuild(done){
+  var word=bw_.word[0], n=word.length;
+  var slotsHtml='';
+  for(var i=0;i<n;i++){
+    if(done || i<bw_.pos){ slotsHtml+='<span class="slot filled">'+word[i]+'</span>'; }
+    else { slotsHtml+='<span class="slot"></span>'; }
+  }
+  var tilesHtml='';
+  for(var t=0;t<bw_.tiles.length;t++){
+    var cls='tile'+(bw_.used.indexOf(t)>=0?' used':'')+(bw_.lastWrong===t?' wrong':'');
+    tilesHtml+='<button class="'+cls+'" onclick="tapTile('+t+')">'+bw_.tiles[t].ch+'</button>';
+  }
+  var doneHtml=done?('<span class="emoji">'+bw_.emoji+'</span>'):'';
+  document.getElementById('buildarea').innerHTML=
+    '<div class="task">'+
+      '<p class="q">Собери слово по буквам!</p>'+
+      doneHtml+
+      '<div class="slots">'+slotsHtml+'</div>'+
+      '<div class="opts">'+tilesHtml+'</div>'+
+      '<div class="fb" id="fb"></div>'+
+      '<div class="note" id="note"></div>'+
+    '</div>'+
+    '<div class="row"><button class="btn gray" onclick="wordBuildStart()">↻ Другое слово</button></div>';
+  bw_.lastWrong=-1;
+}
+function tapTile(idx){
+  if(bw_.used.indexOf(idx)>=0) return;
+  var t=bw_.tiles[idx];
+  if(t.ch===bw_.word[0].charAt(bw_.pos)){
+    bw_.used.push(idx); bw_.pos++; bw_.lastWrong=-1; ding();
+    if(bw_.pos>=bw_.word[0].length){
+      addStar();
+      renderBuild(true);
+      var fb=document.getElementById('fb');
+      fb.className='fb good'; fb.textContent=rnd(PRAISE)+' Это слово «'+bw_.word[0]+'»!';
+      speak(bw_.word[0].toLowerCase(), 0.55);
+    } else {
+      renderBuild(false);
+    }
+  } else {
+    oops(); bw_.lastWrong=idx;
+    renderBuild(false);
+    var fb2=document.getElementById('fb');
+    fb2.className='fb bad'; fb2.textContent=rnd(TRYAGAIN);
+  }
+}
+
+// --- найди слово ---
+var findWordTarget=null, findWordWrong=0;
+function askFindWord(){
+  findWordTarget=rnd(WORDS); findWordWrong=0;
+  var opts=[findWordTarget];
+  var same=shuffle(WORDS.filter(function(w){ return w!==findWordTarget && w[0][0]===findWordTarget[0][0]; }));
+  if(same.length) opts.push(same[0]);
+  while(opts.length<4){
+    var w=rnd(WORDS);
+    if(opts.indexOf(w)<0) opts.push(w);
+  }
+  opts=shuffle(opts);
+  taskHint='Найди слово '+findWordTarget[0];
+  var area=document.getElementById('findarea');
+  var h='<p class="q">Послушай и найди слово!</p><span class="emoji hidden" id="wemoji"></span><div class="opts">';
+  for(var i=0;i<opts.length;i++){
+    h+='<button class="opt word" data-w="'+i+'" onclick="pickWord('+i+')">'+opts[i][0]+'</button>';
+  }
+  h+='</div><div class="row"><button class="btn blue" onclick="speakFindWord()">🔊 Повторить</button><button class="btn orange" onclick="showTaskText()">✍ Текст</button></div><div class="tasktext hidden" id="tasktext"></div>';
+  area.innerHTML=h;
+  window._wordOpts=opts;
+  speakFindWord();
+}
+function speakFindWord(){ speak(findWordTarget[0].toLowerCase(), 0.55); }
+function pickWord(i){
+  var fb=document.getElementById('fb');
+  if(window._wordOpts && window._wordOpts[i]===findWordTarget){
+    addStar();
+    var em=document.getElementById('wemoji');
+    if(em){ em.textContent=findWordTarget[1]; em.classList.remove('hidden'); }
+    fb.className='fb good'; fb.textContent=rnd(PRAISE)+' Это «'+findWordTarget[0]+'»!';
+    setTimeout(askFindWord,2200);
+  } else {
+    oops(); findWordWrong++;
+    fb.className='fb bad'; fb.textContent=rnd(TRYAGAIN);
+    var btns=document.querySelectorAll('#findarea .opt');
+    for(var j=0;j<btns.length;j++){
+      if(btns[j].getAttribute('data-w')===String(i)){
+        btns[j].classList.remove('wrong'); void btns[j].offsetWidth; btns[j].classList.add('wrong');
+      }
+      if(findWordWrong>=2 && window._wordOpts && window._wordOpts[parseInt(btns[j].getAttribute('data-w'),10)]===findWordTarget){
+        btns[j].classList.add('hint');
+      }
+    }
+  }
+}
+
+// ===== Старт =====
+initVoice();
+renderHome();
+</script>
+</body>
+</html>

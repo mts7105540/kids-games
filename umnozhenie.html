@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Таблица умножения — Новогодняя</title>
+<style>
+  :root{
+    --bg1:#0e2a63; --bg2:#1a4d8f; --bg3:#2a6fb5;
+    --surface:#ffffff; --ink:#22304d; --muted:#6b7a99;
+    --accent:#e63946; --accent2:#4ec3e0; --good:#2fa47a; --bad:#ef6f6c; --gold:#ffd166;
+    --r:18px; --sp:12px; --sp2:20px; --sp3:32px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{
+    font-family:"Segoe UI", "Comic Sans MS", Arial, sans-serif;
+    background:linear-gradient(180deg, var(--bg1), var(--bg2) 55%, var(--bg3));
+    color:var(--ink); min-height:100vh;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  header{width:100%; max-width:720px; display:flex; align-items:center; gap:var(--sp); padding:var(--sp) var(--sp2); position:relative; z-index:3}
+  header .title{flex:1; font-size:1.15rem; font-weight:800; color:#fff; text-shadow:0 2px 6px rgba(0,0,0,.35)}
+  .chip{background:var(--surface); border-radius:999px; padding:8px 14px; font-weight:700; box-shadow:0 2px 0 rgba(0,0,0,.15); white-space:nowrap}
+  .chip.timer{background:var(--accent); color:#fff}
+  button{font:inherit; cursor:pointer; border:none; outline:none}
+  button:focus-visible{outline:3px solid var(--accent2); outline-offset:2px}
+  main{width:100%; max-width:720px; padding:0 var(--sp2) var(--sp3); flex:1; position:relative; z-index:3}
+
+  .screen{display:none; animation:pop .25s ease}
+  .screen.active{display:block}
+  @keyframes pop{from{transform:scale(.96); opacity:0} to{transform:scale(1); opacity:1}}
+
+  h1{font-size:clamp(1.7rem, 6vw, 2.3rem); margin:.2em 0 .1em; text-align:center; color:#fff; text-shadow:0 2px 8px rgba(0,0,0,.4)}
+  .lead{text-align:center; color:#dceaff; margin:0 0 var(--sp2); font-size:1.02rem}
+
+  .grouplabel{font-weight:800; margin:var(--sp2) 0 8px; text-align:center; color:#fff; text-shadow:0 1px 4px rgba(0,0,0,.35)}
+  .grouplabel small{color:#bcd3f2; font-weight:600}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; justify-content:center}
+  .tog{
+    background:var(--surface); border-radius:999px; padding:10px 15px; font-weight:700;
+    box-shadow:0 3px 0 rgba(0,0,0,.18); transition:transform .12s, background .2s, color .2s;
+  }
+  .tog:hover{transform:translateY(-2px)}
+  .tog.sel{background:var(--accent2); color:#fff}
+  .tog.col.sel{background:var(--accent)}
+
+  .menu{display:grid; grid-template-columns:1fr; gap:var(--sp); margin-top:var(--sp2)}
+  .bigbtn{
+    background:var(--surface); border-radius:var(--r); padding:var(--sp2);
+    box-shadow:0 4px 0 rgba(0,0,0,.18); text-align:center; transition:transform .12s;
+    display:flex; flex-direction:column; gap:4px; align-items:center;
+  }
+  .bigbtn:hover{transform:translateY(-3px)}
+  .bigbtn:active{transform:translateY(1px)}
+  .bigbtn .emo{font-size:2.2rem}
+  .bigbtn .name{font-weight:800; font-size:1.15rem}
+  .bigbtn .hint{color:var(--muted); font-size:.9rem}
+  .bigbtn.start{background:var(--good); color:#fff}
+  .bigbtn.start .hint{color:#e8fff6}
+  .tip{text-align:center; color:#bcd3f2; font-size:.85rem; margin-top:10px}
+
+  .taskbox{background:var(--surface); border-radius:var(--r); padding:var(--sp2); text-align:center; box-shadow:0 4px 0 rgba(0,0,0,.18); margin-bottom:var(--sp2)}
+  .task{font-size:clamp(2.6rem, 10vw, 4rem); font-weight:800; line-height:1.15; letter-spacing:.04em}
+  .task .q{color:var(--accent)}
+  .task .op{color:var(--accent2)}
+  .tasknum{font-size:1.02rem; color:var(--muted); margin-top:4px; font-weight:700}
+  .taskbox.okflash{background:#eafaf1}
+
+  .answers{display:grid; grid-template-columns:1fr 1fr; gap:var(--sp)}
+  .ans{
+    background:var(--surface); border-radius:var(--r); padding:var(--sp2) 6px;
+    font-size:2.2rem; font-weight:800; box-shadow:0 4px 0 rgba(0,0,0,.18);
+    transition:transform .12s, background .2s;
+  }
+  .ans:hover{transform:translateY(-3px)}
+  .ans:active{transform:translateY(1px)}
+  .ans.ok{background:var(--good); color:#fff}
+  .ans.no{background:var(--bad); color:#fff; animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+
+  .stars{display:flex; gap:6px; justify-content:center; margin:var(--sp) 0; min-height:28px; flex-wrap:wrap}
+  .stars span{font-size:1.5rem; opacity:.2; transition:opacity .2s, transform .2s}
+  .stars span.on{opacity:1; transform:scale(1.15)}
+
+  .row{display:flex; gap:var(--sp); justify-content:center; margin-top:var(--sp2); flex-wrap:wrap}
+  .ghost{background:rgba(255,255,255,.14); color:#fff; font-weight:700; padding:10px 16px; border-radius:999px; box-shadow:inset 0 0 0 2px rgba(255,255,255,.45)}
+  .ghost:hover{background:rgba(255,255,255,.24)}
+
+  .note{background:#fff3cd; border-radius:14px; padding:10px 14px; font-size:15px; margin:12px auto 0; max-width:680px; display:none}
+
+  /* шпаргалка */
+  .cheat{overflow-x:auto; -webkit-overflow-scrolling:touch}
+  .cheattable{border-collapse:separate; border-spacing:6px; margin:0 auto}
+  .cheattable td{
+    background:var(--surface); border-radius:12px; padding:6px 8px; text-align:center;
+    box-shadow:0 2px 0 rgba(0,0,0,.12); cursor:pointer; user-select:none;
+  }
+  .cheattable td small{display:block; color:var(--muted); font-size:.72rem; font-weight:700}
+  .cheattable td b{font-size:1.25rem}
+  .cheattable td.selcol{background:#fff3d6}
+  .cheatback{margin-top:var(--sp2)}
+
+  .finale{text-align:center; padding:var(--sp3) 0}
+  .finale .big{font-size:5rem; margin:var(--sp) 0}
+  .finale h2{font-size:2rem; color:#fff; text-shadow:0 2px 8px rgba(0,0,0,.4)}
+  .finale p{color:#dceaff; font-size:1.15rem}
+  .finale .ny{font-size:1.6rem; color:var(--gold); font-weight:800; text-shadow:0 2px 8px rgba(0,0,0,.4)}
+
+  .banner{
+    position:fixed; left:50%; top:24%; transform:translateX(-50%) scale(.8);
+    background:var(--surface); color:var(--ink); border-radius:22px; padding:18px 26px;
+    font-weight:800; font-size:1.5rem; text-align:center; z-index:9;
+    box-shadow:0 10px 30px rgba(0,0,0,.35); opacity:0; pointer-events:none;
+    transition:opacity .25s, transform .25s;
+  }
+  .banner.show{opacity:1; transform:translateX(-50%) scale(1)}
+
+  /* снег */
+  .snow{position:fixed; inset:0; pointer-events:none; z-index:1; overflow:hidden}
+  .flake{position:absolute; top:-6vh; color:#fff; opacity:.85; line-height:1; animation:fall linear infinite; text-shadow:0 0 5px rgba(255,255,255,.55)}
+  @keyframes fall{to{transform:translateY(112vh) rotate(300deg)}}
+  .confetti{position:fixed; top:-20px; font-size:1.4rem; pointer-events:none; animation:fall 1.5s linear forwards; z-index:8}
+
+  footer{color:#bcd3f2; font-size:.85rem; padding-bottom:var(--sp2); text-align:center; position:relative; z-index:3}
+</style>
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<header>
+  <div class="title">🎄 Таблица умножения</div>
+  <div class="chip" id="scoreChip">⭐ 0</div>
+  <div class="chip timer" id="timerChip" style="display:none">⏱ 60</div>
+  <button class="ghost" id="soundBtn" aria-label="Звук">🔊</button>
+</header>
+<main>
+  <section class="screen active" id="menu">
+    <h1>Учим таблицу умножения!</h1>
+    <p class="lead">Выбери столбики и режим — и собери звёздочки до Нового года</p>
+
+    <div class="grouplabel">Столбики <small>(можно несколько)</small></div>
+    <div class="chips" id="colChips">
+      <button class="tog col sel" data-col="2">×2</button>
+      <button class="tog col sel" data-col="3">×3</button>
+      <button class="tog col sel" data-col="4">×4</button>
+      <button class="tog col sel" data-col="5">×5</button>
+      <button class="tog col" data-col="6">×6</button>
+      <button class="tog col" data-col="7">×7</button>
+      <button class="tog col" data-col="8">×8</button>
+      <button class="tog col" data-col="9">×9</button>
+    </div>
+
+    <div class="grouplabel">Режим</div>
+    <div class="chips" id="modeChips">
+      <button class="tog sel" data-mode="col">📚 Столбик</button>
+      <button class="tog" data-mode="vmix">🔀 Вперемешку</button>
+      <button class="tog" data-mode="time">⏱ На время (60 сек)</button>
+    </div>
+
+    <div class="menu">
+      <button class="bigbtn start" id="startBtn"><span class="emo">▶</span><span class="name">Начать игру</span><span class="hint" id="startHint"></span></button>
+      <button class="bigbtn" id="cheatBtn"><span class="emo">📐</span><span class="name">Таблица-шпаргалка</span><span class="hint">Подсмотри ответ — нажми на клетку, и она прозвучит</span></button>
+    </div>
+    <p class="tip">Задания озвучиваются голосом. Если голос не играет — откройте игру в Chrome.</p>
+  </section>
+
+  <section class="screen" id="game">
+    <div class="taskbox" id="taskbox">
+      <div class="task" id="taskText"></div>
+      <div class="tasknum" id="taskHint"></div>
+    </div>
+    <div class="answers" id="answers"></div>
+    <div class="stars" id="stars"></div>
+    <div class="row">
+      <button class="ghost" id="repeatBtn">🔊 Повторить</button>
+      <button class="ghost" id="cheatBtn2">📐 Таблица</button>
+      <button class="ghost" id="stopBtn" style="display:none">⏹ Закончить</button>
+      <button class="ghost" id="homeBtn">← Настройки</button>
+    </div>
+  </section>
+
+  <section class="screen" id="cheat">
+    <h1>📐 Шпаргалка</h1>
+    <p class="lead">Нажми на клетку — она прозвучит вслух. Золотым подсвечены выбранные столбики</p>
+    <div class="cheat" id="cheatBody"></div>
+    <div class="row cheatback"><button class="ghost" id="cheatBack">← Назад</button></div>
+  </section>
+
+  <section class="screen" id="end">
+    <div class="finale">
+      <div class="big" id="endEmo">🏆</div>
+      <h2 id="endTitle">Молодец!</h2>
+      <p id="endText"></p>
+      <div class="ny" id="nyLine">🎄 С наступающим Новым годом!</div>
+      <div class="row">
+        <button class="bigbtn start" id="againBtn" style="padding:12px 18px"><span class="name">Ещё раз</span></button>
+        <button class="ghost" id="endHome" style="align-self:center">Настройки</button>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="note" id="note"></div>
+<div class="banner" id="banner"></div>
+<footer>Файл можно открыть в любом браузере — интернет не нужен. 🎄</footer>
+
+<script>
+(function(){
+  "use strict";
+  var TOTAL = 10;
+  var cols = [2,3,4,5];
+  var mode = 'col';
+  var stars = 0, roundScore = 0, current = null, soundOn = true, locked = false;
+  var seq = [], seqPos = 0;
+  var timeLeft = 60, timerId = null, isTimed = false;
+  var best = 0;
+  try{ best = parseInt(localStorage.getItem('mult_best') || '0', 10) || 0; }catch(e){}
+  try{ stars = parseInt(localStorage.getItem('mult_stars') || '0', 10) || 0; }catch(e){}
+
+  var $ = function(id){ return document.getElementById(id); };
+  var PRAISE = ["Молодец!","Супер!","Отлично!","Так держать!","Верно!","Умница!","Круто!","Новогодняя сила!"];
+  var NUDGE = ["Подумай ещё.","Внимательнее.","Почти! Попробуй ещё раз.","Не спеши, вспомни столбик."];
+
+  function show(id){
+    document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+    $(id).classList.add('active');
+  }
+
+  /* ===== голос ===== */
+  var voiceRu = null, soundWarned = false;
+  function initVoice(){
+    if(!('speechSynthesis' in window)) return;
+    function pickVoice(){
+      var vs = window.speechSynthesis.getVoices();
+      if(vs && vs.length){
+        for(var i=0;i<vs.length;i++){
+          if(vs[i].lang && vs[i].lang.toLowerCase().indexOf('ru') === 0){ voiceRu = vs[i]; break; }
+        }
+      }
+    }
+    pickVoice();
+    if(window.speechSynthesis.onvoiceschanged !== undefined){ window.speechSynthesis.onvoiceschanged = pickVoice; }
+    setTimeout(pickVoice, 600); setTimeout(pickVoice, 1500);
+  }
+  function note(msg){
+    var el = $('note');
+    if(!el) return;
+    el.textContent = msg; el.style.display = 'block';
+    setTimeout(function(){ el.style.display = 'none'; }, 6000);
+  }
+  function soundAdvice(){
+    if(soundWarned) return;
+    soundWarned = true;
+    note('Звук не завёлся. На Android: Настройки → Система → Синтез речи → включи «Речевые сервисы Google». И откройте игру в Chrome.');
+  }
+  function speak(text, rate){
+    if(!soundOn || !('speechSynthesis' in window)) return;
+    try{
+      var ss = window.speechSynthesis;
+      ss.cancel();
+      setTimeout(function(){
+        try{
+          var u = new SpeechSynthesisUtterance(text);
+          u.lang = 'ru-RU';
+          if(voiceRu) u.voice = voiceRu;
+          u.rate = rate || 0.8; u.pitch = 1.1; u.volume = 1;
+          u.onerror = soundAdvice;
+          ss.speak(u);
+          setTimeout(function(){
+            if(!ss.speaking && !ss.pending){
+              try{
+                var u2 = new SpeechSynthesisUtterance(text);
+                u2.lang = 'ru-RU';
+                if(voiceRu) u2.voice = voiceRu;
+                u2.rate = rate || 0.8; u2.pitch = 1.1;
+                u2.onerror = soundAdvice;
+                ss.speak(u2);
+              }catch(e){}
+            }
+          }, 700);
+        }catch(e){ soundAdvice(); }
+      }, 80);
+    }catch(e){ soundAdvice(); }
+  }
+
+  /* слова чисел 0..100 */
+  var UNITS = ["ноль","один","два","три","четыре","пять","шесть","семь","восемь","девять"];
+  var TEENS = ["десять","одиннадцать","двенадцать","тринадцать","четырнадцать","пятнадцать","шестнадцать","семнадцать","восемнадцать","девятнадцать"];
+  var TENS = ["","","двадцать","тридцать","сорок","пятьдесят","шестьдесят","семьдесят","восемьдесят","девяносто"];
+  function numWord(n){
+    n = Math.round(n);
+    if(n < 10) return UNITS[n];
+    if(n < 20) return TEENS[n-10];
+    var t = Math.floor(n/10), u = n%10;
+    return u ? TENS[t] + ' ' + UNITS[u] : TENS[t];
+  }
+  function praise(){ return PRAISE[Math.floor(Math.random()*PRAISE.length)]; }
+  function nudge(){ return NUDGE[Math.floor(Math.random()*NUDGE.length)]; }
+
+  /* ---------- звуки ---------- */
+  var audioCtx = null;
+  function beep(freq, dur, type){
+    if(!soundOn) return;
+    try{
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    }catch(e){}
+  }
+  function goodSound(){ beep(523,.12); setTimeout(function(){beep(659,.12);},110); setTimeout(function(){beep(784,.2);},220); }
+  function fanfare(){ beep(523,0,.15,'triangle'); beep(659,.13,.15,'triangle'); beep(784,.26,.3,'triangle'); }
+  function badSound(){ beep(196,.3,'sawtooth'); }
+  $('soundBtn').addEventListener('click', function(){
+    soundOn = !soundOn;
+    this.textContent = soundOn ? '🔊' : '🔇';
+    if(soundOn) beep(660,.1);
+    else { try{ if('speechSynthesis' in window) window.speechSynthesis.cancel(); }catch(e){} }
+  });
+
+  /* ---------- снег и конфетти ---------- */
+  var FLAKES = ['❄️','❅','❆','•'];
+  function initSnow(){
+    var box = $('snow'), n = 26, html = '';
+    for(var i=0;i<n;i++){
+      var size = 10 + Math.random()*20;
+      html += '<span class="flake" style="left:' + (Math.random()*100).toFixed(1) + '%; font-size:' + size.toFixed(0) + 'px; '
+        + 'animation-duration:' + (6 + Math.random()*9).toFixed(1) + 's; animation-delay:-' + (Math.random()*12).toFixed(1) + 's; '
+        + 'opacity:' + (0.35 + Math.random()*0.55).toFixed(2) + '">' + FLAKES[Math.floor(Math.random()*FLAKES.length)] + '</span>';
+    }
+    box.innerHTML = html;
+  }
+  var CF = ['❄️','⭐','🎄','🎁','⛄'];
+  function confetti(n){
+    n = n || 20;
+    for(var i=0;i<n;i++){
+      var d = document.createElement('div');
+      d.className = 'confetti';
+      d.textContent = CF[Math.floor(Math.random()*CF.length)];
+      d.style.left = (Math.random()*96) + 'vw';
+      d.style.animationDuration = (1 + Math.random()) + 's';
+      document.body.appendChild(d);
+      setTimeout(function(el){ return function(){ el.remove(); }; }(d), 2500);
+    }
+  }
+  var bannerTimer = null;
+  function banner(text){
+    var b = $('banner');
+    b.innerHTML = text;
+    b.classList.add('show');
+    if(bannerTimer) clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(function(){ b.classList.remove('show'); }, 2000);
+  }
+  function addStar(n){
+    n = n || 1;
+    var before = Math.floor(stars/10);
+    stars += n;
+    try{ localStorage.setItem('mult_stars', String(stars)); }catch(e){}
+    updScore();
+    var after = Math.floor(stars/10);
+    if(after > before && !isTimed){
+      fanfare(); confetti(60);
+      banner('🎉 Уровень ' + after + ' пройден!<br>Ты молодец! 🎄');
+    } else {
+      goodSound(); confetti(16);
+    }
+  }
+  function updScore(){
+    $('scoreChip').textContent = '⭐ ' + stars;
+  }
+
+  /* ---------- утилиты ---------- */
+  function rnd(n){ return Math.floor(Math.random()*n); }
+  function pick(a){ return a[rnd(a.length)]; }
+  function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=rnd(i+1), t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+
+  function makeDistractors(a, b, right){
+    var set = {}, list = [];
+    var cands = [right + b, right - b, a*(b+1), a*(b-1), a + b, right + 1, right - 1, right + 2, right - 2, (2 + rnd(8)) * (2 + rnd(8))];
+    for(var i=0; i<cands.length && list.length<3; i++){
+      var v = cands[i];
+      if(v > 0 && v <= 100 && v !== right && !set[v]){ set[v] = 1; list.push(v); }
+    }
+    var guard = 0;
+    while(list.length < 3 && guard < 500){
+      var w = (2 + rnd(8)) * (2 + rnd(8));
+      guard++;
+      if(w !== right && !set[w]){ set[w] = 1; list.push(w); }
+    }
+    return shuffle(list.concat([right]));
+  }
+
+  function buildSeq(){
+    seq = [];
+    var sorted = cols.slice().sort(function(x,y){ return x-y; });
+    for(var b=1; b<=10; b++){
+      for(var i=0;i<sorted.length;i++){
+        seq.push([sorted[i], b]);
+      }
+    }
+    seqPos = 0;
+  }
+
+  function makeTask(){
+    var a, b;
+    if(mode === 'col'){
+      if(!seq.length || seqPos >= seq.length) buildSeq();
+      var f = seq[seqPos];
+      a = f[0]; b = f[1];
+      seqPos++;
+    } else {
+      a = pick(cols);
+      b = 1 + rnd(10);
+    }
+    var right = a*b;
+    return { a:a, b:b, right:right, opts: makeDistractors(a,b,right),
+      text: a + ' <span class="op">×</span> ' + b + ' = <span class="q">?</span>',
+      hint: mode === 'col' ? 'Столбик ×' + a + ' — вспоминай по порядку!' : (isTimed ? 'Успей до конца времени!' : 'Вспоминай столбик!'),
+      phrase: 'Сколько будет ' + numWord(a) + ' умножить на ' + numWord(b) + '?' };
+  }
+
+  /* ---------- игра ---------- */
+  function drawRound(){
+    var html = '';
+    for(var i=0;i<TOTAL;i++) html += '<span class="'+(i<roundScore?'on':'')+'">'+(i<roundScore?'⭐':'☆')+'</span>';
+    $('stars').innerHTML = html;
+  }
+
+  function nextTask(){
+    if(!isTimed && roundScore >= TOTAL){ finishRound(); return; }
+    locked = false;
+    current = makeTask();
+    var tb = $('taskbox');
+    tb.classList.remove('okflash');
+    $('taskText').innerHTML = current.text;
+    $('taskHint').textContent = current.hint;
+    var box = $('answers');
+    box.innerHTML = '';
+    current.opts.forEach(function(v){
+      var b = document.createElement('button');
+      b.className = 'ans'; b.textContent = v; b.dataset.v = v;
+      b.addEventListener('click', function(){ answer(b, v); });
+      box.appendChild(b);
+    });
+    drawRound();
+    speak(current.phrase, 0.8);
+  }
+
+  function answer(btn, v){
+    if(locked) return;
+    if(v === current.right){
+      locked = true;
+      btn.classList.add('ok');
+      roundScore++;
+      addStar(1);
+      $('taskText').innerHTML = current.a + ' <span class="op">×</span> ' + current.b + ' = <span class="okres">' + current.right + '</span>';
+      if(isTimed){
+        speak(praise(), 1.05);
+        setTimeout(nextTask, 1100);
+      } else {
+        speak(praise() + ' ' + numWord(current.a) + ' умножить на ' + numWord(current.b) + ' — это ' + numWord(current.right) + '.', 0.9);
+        setTimeout(nextTask, 2800);
+      }
+    } else {
+      btn.classList.add('no'); badSound();
+      locked = true;
+      document.querySelectorAll('.ans').forEach(function(b){
+        if(+b.dataset.v === current.right) b.classList.add('ok');
+      });
+      speak(nudge(), 0.95);
+      setTimeout(function(){
+        document.querySelectorAll('.ans').forEach(function(b){ b.classList.remove('no','ok'); });
+        locked = false;
+      }, isTimed ? 800 : 900);
+      setTimeout(nextTask, isTimed ? 850 : 950);
+    }
+  }
+
+  /* ---------- таймер ---------- */
+  function tick(){
+    timeLeft--;
+    $('timerChip').textContent = '⏱ ' + timeLeft;
+    if(timeLeft <= 5 && timeLeft > 0) beep(880,.06);
+    if(timeLeft <= 0) finishTimed();
+  }
+  function finishTimed(){
+    if(timerId){ clearInterval(timerId); timerId = null; }
+    var isRecord = roundScore > best;
+    if(isRecord){
+      best = roundScore;
+      try{ localStorage.setItem('mult_best', String(best)); }catch(e){}
+    }
+    $('endEmo').textContent = isRecord ? '🎅' : (roundScore >= TOTAL ? '🏆' : '⛄');
+    $('endTitle').textContent = isRecord ? 'Новый рекорд!' : 'Время вышло!';
+    $('endText').textContent = 'Правильных ответов: ' + roundScore + '. Рекорд: ' + best + '.';
+    show('end'); confetti(40); fanfare();
+    speak('Время вышло! Правильных ответов: ' + numWord(roundScore) + '. ' + (isRecord ? 'Это новый рекорд!' : '') + ' С наступающим!', 0.9);
+  }
+
+  /* ---------- обычный финал ---------- */
+  function finishRound(){
+    var perfect = (roundScore >= TOTAL);
+    $('endEmo').textContent = perfect ? '🏆' : '🌟';
+    $('endTitle').textContent = perfect ? 'Ура! Все звёздочки!' : 'Молодец!';
+    $('endText').textContent = 'Правильных ответов: ' + roundScore + ' из ' + TOTAL + (perfect ? ' — ты знаток таблицы!' : ' — получится ещё лучше!');
+    show('end'); confetti(perfect ? 60 : 30); goodSound();
+    speak((perfect ? 'Ура! Все звёздочки!' : 'Молодец! Правильных ответов: ' + numWord(roundScore) + '.') + ' С наступающим Новым годом!', 0.9);
+  }
+
+  function startGame(){
+    roundScore = 0;
+    isTimed = (mode === 'time');
+    if(mode === 'col') buildSeq();
+    $('stopBtn').style.display = isTimed ? '' : 'none';
+    if(isTimed){
+      timeLeft = 60;
+      $('timerChip').style.display = '';
+      $('timerChip').textContent = '⏱ ' + timeLeft;
+      if(timerId) clearInterval(timerId);
+      timerId = setInterval(tick, 1000);
+    } else {
+      $('timerChip').style.display = 'none';
+    }
+    drawRound(); nextTask(); show('game');
+  }
+
+  function stopTimed(){
+    if(isTimed && timerId){ finishTimed(); }
+  }
+
+  /* ---------- шпаргалка ---------- */
+  function buildCheat(){
+    var html = '<table class="cheattable">';
+    for(var a=2; a<=9; a++){
+      html += '<tr>';
+      for(var b=1; b<=10; b++){
+        var sel = cols.indexOf(a) >= 0 ? ' class="selcol"' : '';
+        html += '<td data-a="' + a + '" data-b="' + b + '"' + sel + '><small>' + a + '×' + b + '</small><b>' + (a*b) + '</b></td>';
+      }
+      html += '</tr>';
+    }
+    html += '</table>';
+    $('cheatBody').innerHTML = html;
+    $('cheatBody').querySelectorAll('td').forEach(function(td){
+      td.addEventListener('click', function(){
+        var a = +td.dataset.a, b = +td.dataset.b;
+        speak(numWord(a) + ' умножить на ' + numWord(b) + ' — это ' + numWord(a*b) + '.', 0.85);
+      });
+    });
+  }
+
+  /* ---------- настройки ---------- */
+  function updateHint(){
+    var colsTxt = cols.slice().sort(function(a,b){return a-b;}).map(function(c){ return '×'+c; }).join(' ');
+    var modeTxt = mode === 'col' ? 'Столбик' : (mode === 'vmix' ? 'Вперемешку' : 'На время 60 сек');
+    $('startHint').textContent = modeTxt + ' • ' + colsTxt + (best ? ' • рекорд: ' + best : '');
+  }
+
+  document.querySelectorAll('#colChips .tog').forEach(function(b){
+    b.addEventListener('click', function(){
+      var c = +b.dataset.col;
+      var i = cols.indexOf(c);
+      if(i >= 0){ if(cols.length > 1){ cols.splice(i,1); b.classList.remove('sel'); } }
+      else { cols.push(c); b.classList.add('sel'); }
+      updateHint();
+    });
+  });
+  document.querySelectorAll('#modeChips .tog').forEach(function(b){
+    b.addEventListener('click', function(){
+      mode = b.dataset.mode;
+      document.querySelectorAll('#modeChips .tog').forEach(function(x){ x.classList.remove('sel'); });
+      b.classList.add('sel');
+      updateHint();
+    });
+  });
+
+  $('startBtn').addEventListener('click', startGame);
+  $('againBtn').addEventListener('click', startGame);
+  $('cheatBtn').addEventListener('click', function(){ buildCheat(); show('cheat'); });
+  $('cheatBtn2').addEventListener('click', function(){ buildCheat(); show('cheat'); });
+  $('cheatBack').addEventListener('click', function(){ show(isTimed && timerId ? 'game' : 'menu'); });
+  $('repeatBtn').addEventListener('click', function(){ if(current && current.phrase) speak(current.phrase, 0.8); });
+  $('stopBtn').addEventListener('click', stopTimed);
+  $('homeBtn').addEventListener('click', function(){
+    if(timerId){ clearInterval(timerId); timerId = null; }
+    isTimed = false;
+    show('menu');
+  });
+  $('endHome').addEventListener('click', function(){ isTimed = false; show('menu'); });
+
+  document.addEventListener('keydown', function(e){
+    if(!$('game').classList.contains('active')) return;
+    var i = '1234'.indexOf(e.key);
+    if(i>=0){ var btns = document.querySelectorAll('.ans'); if(btns[i]) btns[i].click(); }
+    if(e.key === 'Escape'){ if(timerId){ clearInterval(timerId); timerId = null; } isTimed = false; show('menu'); }
+  });
+
+  initVoice();
+  initSnow();
+  updScore();
+  updateHint();
+})();
+</script>
+</body>
+</html>

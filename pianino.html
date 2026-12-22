@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Мои мелодии — пианино-игралочка</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    font-family:'Comic Sans MS','Segoe UI',system-ui,sans-serif;
+    background:linear-gradient(180deg,#aee3ff 0%,#d8f3e3 45%,#f7f0d8 100%);
+    min-height:100vh; overflow-x:hidden; user-select:none; -webkit-user-select:none;
+    touch-action:manipulation; padding-bottom:14px;
+  }
+  header { display:flex; align-items:center; justify-content:space-between; padding:10px 14px 4px; }
+  h1 { font-size:clamp(20px,5vw,30px); color:#2b3a67; text-shadow:1px 1px 0 #fff; }
+  #stars { background:#fff; border:3px solid #f5b301; border-radius:20px; padding:6px 14px; font-size:clamp(16px,4vw,22px); font-weight:bold; color:#a86b00; box-shadow:0 3px 0 rgba(0,0,0,.08); white-space:nowrap; }
+  #sub { text-align:center; color:#345; font-size:clamp(13px,3.2vw,17px); padding:2px 14px 6px; }
+
+  /* --- выбор песни --- */
+  #songs { display:flex; gap:10px; padding:6px 12px; flex-wrap:wrap; justify-content:center; }
+  .songBtn {
+    flex:1 1 130px; max-width:210px; background:#fff; border:3px solid #7fc4a0; border-radius:18px;
+    padding:10px 8px; text-align:center; cursor:pointer; box-shadow:0 4px 0 #5aa87d;
+    transition:transform .1s, box-shadow .1s;
+  }
+  .songBtn:active { transform:translateY(3px); box-shadow:0 1px 0 #5aa87d; }
+  .songBtn.active { background:#fff3c4; border-color:#f5b301; box-shadow:0 4px 0 #d99e00; }
+  .songBtn .em { font-size:34px; display:block; }
+  .songBtn .nm { font-size:clamp(14px,3.6vw,18px); font-weight:bold; color:#2b3a67; display:block; margin-top:2px; }
+  .songBtn .cnt { font-size:13px; color:#a86b00; display:block; min-height:16px; }
+
+  /* --- панель управления --- */
+  #controls { display:flex; gap:8px; padding:8px 12px; flex-wrap:wrap; justify-content:center; align-items:center; }
+  .ctl {
+    border:none; border-radius:14px; padding:12px 18px; font-family:inherit; font-weight:bold;
+    font-size:clamp(14px,3.6vw,18px); cursor:pointer; box-shadow:0 3px 0 rgba(0,0,0,.18); color:#fff;
+    transition:transform .1s;
+  }
+  .ctl:active { transform:translateY(2px); box-shadow:0 1px 0 rgba(0,0,0,.18); }
+  .ctl.listen { background:#4a90d9; }
+  .ctl.play   { background:#57b368; }
+  .ctl.free   { background:#b07fd9; }
+  .ctl.stop   { background:#e05d5d; }
+  .ctl.spd    { background:#f0a30a; font-size:clamp(12px,3vw,15px); padding:10px 12px; }
+  .ctl.again  { background:#7f8c9b; }
+  .ctl[disabled] { opacity:.45; cursor:default; }
+
+  /* --- лента нот --- */
+  #tapeWrap { background:rgba(255,255,255,.75); border:3px dashed #7fc4a0; border-radius:16px;
+    margin:4px 12px; padding:8px; min-height:86px; overflow-x:auto; overflow-y:hidden; }
+  #tape { display:flex; gap:7px; align-items:flex-end; width:max-content; min-width:100%; }
+  .note {
+    min-width:54px; padding:6px 7px 4px; border-radius:12px; background:#fff; border:2px solid #9db6c9;
+    text-align:center; flex-shrink:0; transition:transform .15s, background .15s, border-color .15s;
+  }
+  .note .num { font-size:15px; font-weight:bold; color:#2b3a67; display:block; line-height:1.15; white-space:nowrap; }
+  .note .syl { font-size:12px; color:#667; display:block; min-height:15px; }
+  .note.rest { opacity:.35; }
+  .note.done { background:#d8f0d8; border-color:#57b368; }
+  .note.cur  { background:#ffe08a; border-color:#e08a00; transform:scale(1.15); box-shadow:0 0 12px #ffcf5a; }
+  .note.next { border-color:#4a90d9; background:#e3f0ff; }
+
+  /* --- сообщение-подсказка --- */
+  #hint { text-align:center; font-size:clamp(15px,4vw,20px); color:#2b3a67; font-weight:bold;
+    min-height:26px; padding:4px 14px; }
+
+  /* --- пианино --- */
+  #pianoWrap { position:relative; margin:2px 8px; background:#5d4a36; border-radius:12px; padding:8px 6px 10px;
+    box-shadow:0 6px 14px rgba(0,0,0,.25); }
+  #piano { position:relative; display:flex; height:150px; }
+  .white {
+    flex:1; background:linear-gradient(#fff,#f0ede6); border:1px solid #999; border-radius:0 0 8px 8px;
+    position:relative; display:flex; flex-direction:column; justify-content:flex-end; align-items:center;
+    padding-bottom:6px; cursor:pointer; transition:background .08s;
+  }
+  .white .lbl { font-size:clamp(10px,2.7vw,16px); font-weight:bold; color:#333; letter-spacing:.02em; }
+  .white:active, .white.pressed { background:#cfe8ff; }
+  .white.glow { background:linear-gradient(#ffe08a,#ffd04e); animation:pulse 1s infinite; }
+  .white.wrong { background:#ffb3b3; animation:shake .3s; }
+  .white.ok { background:#a8e6a8; }
+  .black {
+    position:absolute; top:0; width:6.2%; height:60%; background:linear-gradient(#4a4a4a,#222);
+    border-radius:0 0 6px 6px; z-index:2; display:flex; justify-content:flex-end; align-items:flex-end;
+    padding:0 2px 4px; cursor:pointer; transition:background .08s;
+  }
+  .black .lbl { font-size:clamp(8px,2vw,11px); color:#eee; font-weight:bold; text-align:center; line-height:1; }
+  .black:active, .black.pressed { background:#6ba3d6; }
+  .black.glow { background:linear-gradient(#ffd04e,#c98a00); animation:pulse 1s infinite; }
+  .black.wrong { background:#d05a5a; animation:shake .3s; }
+  .black.ok { background:#4e9e4e; }
+  @keyframes pulse { 0%,100% { box-shadow:0 0 4px 2px rgba(255,200,60,.55);} 50% { box-shadow:0 0 16px 6px rgba(255,180,30,.9);} }
+  @keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-4px);} 75%{transform:translateX(4px);} }
+
+  /* --- горизонтальный режим: крупная клавиатура --- */
+  #btnFull {
+    border:none; border-radius:14px; padding:10px 14px; font-family:inherit; font-weight:bold;
+    font-size:clamp(13px,3.2vw,16px); cursor:pointer; background:#2b3a67; color:#fff;
+    box-shadow:0 3px 0 rgba(0,0,0,.18);
+  }
+  @media (orientation: landscape) {
+    body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+    header { padding:4px 14px 0; }
+    h1 { font-size:clamp(14px,2.4vw,20px); }
+    #stars { font-size:14px; padding:3px 10px; }
+    #sub { font-size:12px; padding:0 10px 2px; }
+    #songs { gap:6px; padding:2px 8px; }
+    .songBtn { flex:0 0 auto; min-width:76px; padding:4px 6px; border-width:2px; border-radius:10px; }
+    .songBtn .em { font-size:16px; }
+    .songBtn .nm { font-size:10px; }
+    .songBtn .cnt { font-size:8px; min-height:10px; }
+    #controls { gap:5px; padding:2px 6px; }
+    .ctl { padding:7px 10px; font-size:12px; border-radius:10px; }
+    .ctl.spd { font-size:10px; padding:6px 8px; }
+    #tapeWrap { margin:1px 8px; padding:3px; min-height:52px; }
+    .note { min-width:34px; padding:2px 4px; border-radius:8px; }
+    .note .num { font-size:12px; }
+    .note .syl { font-size:9px; min-height:11px; }
+    #hint { font-size:13px; min-height:18px; padding:0 8px; }
+    #pianoWrap { margin:0 4px 4px; padding:4px 4px 6px; flex:1; min-height:0; }
+    #piano { height:100%; }
+    /* в альбомной ориентации клавиатура занимает всё свободное место,
+       белые клавиши — крупные, подписи большие */
+    .white { border-radius:0 0 10px 10px; }
+    .white .lbl { font-size:clamp(16px,3.4vw,26px); padding-bottom:4px; }
+    .black { width:5.4%; height:56%; }
+    .black .lbl { font-size:clamp(10px,1.8vw,14px); }
+  }
+  /* в портретной ориентации кнопка разворота не нужна, но пусть будет видна всегда */
+
+  /* всплывающие нотки в свободном режиме */
+  .float {
+    position:fixed; font-size:24px; pointer-events:none; z-index:50; animation:floatUp 1.4s ease-out forwards;
+  }
+  @keyframes floatUp { 0%{opacity:1; transform:translateY(0) scale(.7);} 100%{opacity:0; transform:translateY(-120px) scale(1.4);} }
+
+  /* финальный баннер */
+  #banner {
+    position:fixed; inset:0; background:rgba(43,58,103,.55); display:none; align-items:center; justify-content:center; z-index:60;
+  }
+  #banner.show { display:flex; }
+  #banner .card { background:#fff; border-radius:22px; padding:26px 30px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.3); }
+  #banner .big { font-size:44px; }
+  #banner .txt { font-size:20px; font-weight:bold; color:#2b3a67; margin:8px 0 14px; }
+  .conf { position:fixed; width:10px; height:16px; border-radius:3px; z-index:55; animation:fall 2.6s linear forwards; }
+  @keyframes fall { 0%{transform:translateY(-40px) rotate(0);} 100%{transform:translateY(105vh) rotate(720deg);} }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎹 Мои мелодии</h1>
+  <div id="stars">⭐ 0</div>
+</header>
+<div id="sub">Нажми на песенку, потом — «Послушать» или «Играть»</div>
+
+<section id="songs"></section>
+
+<section id="controls">
+  <button class="ctl listen" id="btnListen" disabled>▶ Послушать</button>
+  <button class="ctl play" id="btnLearn" disabled>🎹 Играть сам</button>
+  <button class="ctl spd" id="btnSpeed">🐢 Медленно</button>
+  <button class="ctl again" id="btnRestart" disabled>↩️ Сначала</button>
+  <button id="btnFull" title="Крупная клавиатура на весь экран">⛶ Во весь экран</button>
+</section>
+
+<div id="tapeWrap"><div id="tape"></div></div>
+<div id="hint"></div>
+
+<div id="pianoWrap"><div id="piano"></div></div>
+
+<div id="banner"><div class="card">
+  <div class="big">🎉</div>
+  <div class="txt" id="bannerText">Молодец!</div>
+  <button class="ctl play" id="btnAgain">Сыграть ещё раз ▶</button>
+</div></div>
+
+<script>
+(function(){
+'use strict';
+
+// ---------- ноты ----------
+const WHITES = [
+  {m:60, n:'до',  oct:1}, {m:62, n:'ре',  oct:1}, {m:64, n:'ми',  oct:1},
+  {m:65, n:'фа',  oct:1}, {m:67, n:'соль',oct:1}, {m:69, n:'ля',  oct:1},
+  {m:71, n:'си',  oct:1}, {m:72, n:'до',  oct:2}, {m:74, n:'ре',  oct:2},
+  {m:76, n:'ми',  oct:2}, {m:77, n:'фа',  oct:2}, {m:79, n:'соль',oct:2},
+  {m:81, n:'ля',  oct:2}, {m:83, n:'си',  oct:2}
+];
+const BLACKS = [
+  {m:61, n:'до♯', w:0}, {m:63, n:'ре♯', w:1}, {m:66, n:'фа♯', w:3},
+  {m:68, n:'соль♯', w:4}, {m:70, n:'ля♯', w:5},
+  {m:73, n:'до♯', w:7}, {m:75, n:'ре♯', w:8}, {m:78, n:'фа♯', w:10},
+  {m:80, n:'соль♯', w:11}, {m:82, n:'ля♯', w:12}
+];
+const NUM = {60:'1',62:'2',64:'3',65:'4',67:'5',68:'5♯',69:'6',71:'7',72:'1',74:'2',76:'3',77:'4',79:'5',80:'5♯',81:'6',83:'7',61:'1♯',63:'2♯',66:'4♯',73:'1♯',75:'2♯',78:'4♯'};
+
+// ---------- песни ----------
+// [midi, длина (1 = восьмая), слог]
+const KUZ = [
+  [69,1,'в тра'],[64,1,'ве'],[69,1,'си'],[64,1,'дел'],[69,1,'ку'],[68,1,'зне'],[68,2,'чик'],[0,1.5,''],
+  [68,1,'в тра'],[64,1,'ве'],[68,1,'си'],[64,1,'дел'],[68,1,'ку'],[69,1,'зне'],[69,2,'чик'],[0,1.5,''],
+  [69,1,'со'],[64,1,'всем'],[69,1,'как'],[64,1,'о'],[69,1,'гу'],[68,1,'ре'],[68,2,'чик'],[0,1.5,''],
+  [68,1,'зе'],[64,1,'ле'],[68,1,'нень'],[64,1,'кий'],[68,1,'он'],[69,4,'был'],
+  [69,1,'пре'],[71,1,'д-ставь'],[71,1,'те'],[71,1,'се'],[71,2,'бе'],[0,1,''],
+  [71,1,'пре'],[72,1,'д-ставь'],[72,1,'те'],[72,1,'се'],[72,2,'бе'],[0,1,''],
+  [72,1,'со'],[72,1,'сем'],[71,1,'как'],[69,1,'о'],[68,1,'гу'],[69,1,'ре'],[69,2,'чик'],[0,1,''],
+  [69,1,'пре'],[71,1,'д-ставь'],[71,1,'те'],[71,1,'се'],[71,2,'бе'],[0,1,''],
+  [71,1,'пре'],[72,1,'д-ставь'],[72,1,'те'],[72,1,'се'],[72,2,'бе'],[0,1,''],
+  [72,1,'зе'],[72,1,'лё'],[71,1,'нень'],[69,1,'кий'],[68,1,'он'],[69,4,'был']
+];
+const YOL = [
+  [67,1,'в ле'],[64,2,'су-у-у'],[64,1,'ро'],[62,1,'ди'],[64,1,'лась'],[60,1,'ё'],[67,1,'лоч'],[67,3,'ка'],
+  [67,1,'в ле'],[64,2,'су-у-у'],[64,1,'о'],[65,1,'на'],[62,1,'рос'],[67,3,'ла'],
+  [67,1,'зи'],[69,1,'мой'],[69,1,'и'],[65,1,'ле'],[65,1,'том'],[64,1,'строй'],[62,1,'на'],[60,3,'я'],
+  [67,1,'зе'],[64,1,'ле'],[64,1,'на'],[62,1,'я'],[64,1,'бы'],[60,4,'ла'],
+  [67,1,'ме'],[64,2,'тель-е'],[64,1,'й'],[62,1,'пе'],[64,1,'ла'],[60,1,'пе'],[67,1,'сен'],[67,3,'ку'],
+  [67,1,'спи'],[64,1,'ё'],[64,1,'лоч'],[65,1,'ка'],[62,1,'бай'],[67,3,'бай'],
+  [67,1,'мо'],[69,1,'роз'],[69,1,'снеж'],[65,1,'ком'],[65,1,'у'],[64,1,'ку'],[62,1,'ты'],[60,3,'вал'],
+  [67,1,'смот'],[64,1,'ри'],[64,1,'не'],[62,1,'за'],[64,1,'мер'],[60,4,'зай']
+];
+const ODA = [
+  [64,1,'ла'],[64,1,'ла'],[65,1,'ла'],[67,1,'ла'],[67,1,'све'],[65,1,'ти'],[64,1,'ла'],[62,1,'ю'],[60,2,'гим'],[60,2,'н'],[62,1,'о'],[64,1,'ра'],[64,1,'дос'],[62,1.5,'ти'],[62,2.5,'ги'],
+  [64,1,'ла'],[64,1,'ла'],[65,1,'ла'],[67,1,'ла'],[67,1,'све'],[65,1,'ти'],[64,1,'ла'],[62,1,'ю'],[60,2,'гим'],[60,2,'н'],[62,1,'о'],[64,1,'ра'],[62,1.5,'дос'],[60,1.5,'ти'],[60,4,'ги']
+];
+
+const KOZ = [
+  [64,1,'жил'],[64,1,'был'],[65,1,'у'],[69,1,'ба'],[67,1,'буш'],[64,2,'ки'],[0,1,''],
+  [67,1,'се'],[65,1,'рень'],[62,1,'кий'],[69,1,'коз'],[67,3,'лик'],[0,1,''],
+  [64,1,'жил'],[64,1,'был'],[65,1,'у'],[69,1,'ба'],[67,1,'буш'],[64,2,'ки'],[0,1,''],
+  [67,1,'се'],[65,1,'рень'],[62,1,'кий'],[69,1,'коз'],[67,3,'лик'],[0,1,''],
+  [62,1,'вот'],[62,1,'как'],[64,1,'вот'],[64,2,'как'],[0,1,''],
+  [67,1,'се'],[65,1,'рень'],[62,1,'кий'],[69,1,'коз'],[67,3,'лик'],[0,1,''],
+  [62,1,'вот'],[62,1,'как'],[64,1,'вот'],[64,2,'как'],[0,1,''],
+  [67,1,'се'],[65,1,'рень'],[62,1,'кий'],[60,1,'коз'],[60,4,'лик']
+];
+
+// Антошка — ля-минор, по схеме доминантамusic.ru (распевы на последних слогах)
+const ANT = [
+  [69,1,'Ан'],[67,1,'тош'],[67,1,'ка'],[69,1,'Ан'],[72,2,'тооо'],[65,1,'ка'],[69,1,'пой'],[67,2,'дё-е-ем'],
+  [67,1,'ко'],[64,2,'па-а-ать'],[72,1,'кар'],[69,1,'то'],[65,3,'ку-у'],[0,1,''],
+  [69,1,'Ан'],[67,1,'тош'],[67,1,'ка'],[69,1,'Ан'],[72,2,'тооо'],[65,1,'ка'],[69,1,'пой'],[67,1,'дём'],
+  [69,1,'ко'],[67,1,'пат'],[65,1,'кар'],[64,1,'то'],[62,1,'ку'],[60,2,'ку-у'],[0,1,''],
+  [69,1,'ди'],[71,1,'ли'],[69,1,'ди'],[67,1,'ли'],[67,1,'тра'],[69,1,'ли'],[67,1,'ва'],[65,2,'ли'],[0,1,''],
+  [69,1,'э'],[71,1,'то'],[69,1,'мы'],[67,1,'не'],[65,1,'про'],[64,1,'хо'],[67,1,'ди'],[65,2,'ли'],
+  [69,1,'э'],[71,1,'то'],[67,1,'нам'],[67,1,'не'],[65,1,'за'],[64,1,'да'],[67,1,'ва'],[65,2,'ли'],[0,1,''],
+  [60,1,'ди'],[60,1,'ли'],[62,1,'ди'],[60,1,'ли'],[60,1,'тра'],[62,1,'ли'],[60,1,'ва'],[60,2,'ли'],[0,1,''],
+  [69,1,'э'],[71,1,'то'],[69,1,'мы'],[67,1,'не'],[65,1,'про'],[64,1,'хо'],[67,1,'ди'],[65,2,'ли'],
+  [69,1,'э'],[71,1,'то'],[67,1,'нам'],[67,1,'не'],[65,1,'за'],[64,1,'да'],[67,1,'ва'],[65,2,'ли'],[0,1,''],
+  [69,1,'па'],[67,1,'рам'],[64,1,'пам'],[60,2,'пам'],[69,1,'па'],[67,1,'рам'],[64,1,'пам'],[60,2,'пам'],[0,1,''],
+  [69,1,'Ан'],[67,1,'тош'],[67,1,'ка'],[69,1,'Ан'],[72,2,'тооо'],[65,1,'ка'],[69,1,'сыг'],[67,2,'рай'],
+  [67,1,'нам'],[64,2,'на'],[72,1,'гар'],[69,1,'мо'],[65,3,'шке'],[0,1,''],
+  [69,1,'ди'],[71,1,'ли'],[69,1,'ди'],[67,1,'ли'],[67,1,'тра'],[69,1,'ли'],[67,1,'ва'],[65,2,'ли'],[0,1,''],
+  [69,1,'э'],[71,1,'то'],[67,1,'брат'],[67,1,'цы'],[65,1,'мне'],[64,1,'по'],[67,1,'си'],[65,2,'ле'],[0,1,''],
+  [69,1,'от'],[71,1,'каж'],[69,1,'усь'],[67,1,'те'],[65,1,'перь'],[64,1,'ед'],[67,1,'ва'],[65,2,'ли'],[0,1,''],
+  [69,1,'па'],[67,1,'рам'],[64,1,'пам'],[60,2,'пам'],[69,1,'па'],[67,1,'рам'],[64,1,'пам'],[60,3,'пам']
+];
+
+// Улыбка — ре-мажор, по схеме доминантамusic.ru
+const ULY = [
+  [69,1,'от'],[66,1,'у'],[71,1,'лыб'],[69,1,'ки'],[64,1,'хму'],[67,1,'рый'],[66,1,'день'],[64,1,'свет'],[62,2,'лей'],[0,1,''],
+  [66,1,'от'],[69,1,'у'],[71,1,'лыб'],[71,1,'ки'],[71,1,'в'],[73,1,'не'],[76,1,'бе'],[74,1,'ра'],[73,1,'ду'],[71,1,'га'],[74,1,'про'],[69,2,'снёт-ся'],[0,1,''],
+  [71,1,'по'],[73,1,'де'],[74,1,'лись'],[73,1,'у'],[71,1,'лыб'],[66,1,'ко'],[69,1,'ю'],[67,1,'сво'],[71,2,'ей'],[0,1,''],
+  [71,1,'и'],[73,1,'о'],[74,1,'на'],[69,1,'к'],[73,1,'те'],[71,1,'бе'],[71,1,'не'],[69,1,'раз'],[64,1,'е'],[66,1,'щё'],[64,2,'вер-нёт-ся'],[0,1,''],
+  [74,1,'и'],[73,1,'то'],[69,2,'гда'],[69,1,'на'],[69,1,'вер'],[69,1,'ня'],[69,2,'ка'],[0,1,''],
+  [74,2,'вдру́г'],[74,1,'за'],[73,1,'пля'],[76,1,'шут'],[76,1,'об-ла'],[76,2,'ка'],[0,1,''],
+  [76,1,'и'],[73,1,'куз'],[69,1,'не'],[67,1,'чик'],[69,1,'за'],[73,1,'пи'],[69,1,'ли'],[67,1,'ка'],[69,1,'ет'],[73,1,'на'],[74,2,'скри-и-и'],[71,1,'пке'],[0,1,''],
+  [62,1,'с'],[69,2,'го'],[71,1,'лу'],[73,1,'бо'],[73,1,'го-ру'],[73,1,'чей'],[73,2,'ка'],[0,1,''],
+  [62,1,'на'],[67,1,'чи'],[73,1,'на'],[69,1,'ет'],[69,1,'ся'],[69,2,'ре-ка'],[0,1,''],
+  [62,1,'ну'],[73,1,'а'],[64,1,'друж'],[73,1,'ба'],[67,1,'на'],[73,1,'чи'],[69,1,'на'],[67,1,'ет'],[61,1,'ся'],[67,1,'с'],[73,1,'у'],[69,2,'лыб-ки']
+];
+
+// Облака — си-мажор (опущено на октаву для игры), по схеме доминантамusic.ru
+const OBL = [
+  [61,1,'ми'],[66,1,'мо'],[69,1,'бе'],[68,1,'ло'],[66,1,'го'],[65,1,'яб'],[66,1,'ло'],[68,1,'ка'],[65,1,'лу'],[66,2,'ны'],[0,1,''],
+  [61,1,'ми'],[62,1,'мо'],[64,1,'кра'],[64,1,'сно'],[64,1,'го'],[66,1,'яб'],[64,1,'ло'],[62,1,'ка'],[64,1,'за'],[62,1,'ка'],[61,2,'та'],[0,1,''],
+  [62,1,'об'],[61,1,'ла'],[71,1,'ка'],[62,1,'из'],[66,1,'не'],[71,1,'ве'],[69,1,'до'],[68,1,'мой'],[66,1,'стра'],[69,2,'ны'],[0,1,''],
+  [68,1,'к'],[66,1,'нам'],[61,1,'спе'],[66,1,'шат'],[68,1,'и'],[69,1,'о'],[68,1,'пять'],[71,1,'идут'],[69,1,'ку'],[68,1,'да'],[66,2,'то'],[0,1,''],
+  [61,1,'об'],[66,1,'ла'],[69,1,'ка'],[61,1,'бе'],[62,1,'ло'],[61,1,'гри'],[71,1,'вы'],[69,1,'е'],[61,1,'ло'],[68,2,'шад-ки'],[0,1,''],
+  [61,1,'об'],[65,1,'ла'],[68,1,'ка'],[71,1,'что'],[61,1,'вы'],[71,1,'мчи'],[61,1,'тес'],[69,1,'без'],[69,1,'о'],[62,1,'гля'],[62,2,'д-ки'],[0,1,''],
+  [62,1,'не'],[61,1,'смот'],[62,1,'ри'],[61,1,'те'],[71,1,'вы'],[69,1,'по'],[61,1,'жа'],[71,1,'луй'],[62,1,'ста'],[61,1,'свы'],[68,1,'со'],[69,2,'ка'],[0,1,''],
+  [71,1,'а'],[69,1,'по'],[71,1,'не'],[69,1,'бу'],[68,1,'про'],[66,1,'ка'],[61,1,'ти'],[69,1,'те'],[61,1,'нас'],[69,1,'об'],[65,1,'ла'],[66,2,'ка']
+];
+const MAY = [
+  [67,1,'ма'],[64,1,'лень'],[64,1,'кой'],[67,1,'ё'],[64,1,'лоч'],[64,1,'ке'],
+  [67,1,'хо'],[65,1,'лод'],[64,1,'но'],[62,1,'зи'],[60,3,'мой'],[0,1,''],
+  [69,1,'из'],[72,1,'ле'],[69,1,'су'],[67,1,'ё'],[64,1,'лоч'],[64,1,'ку'],
+  [67,1,'взя'],[65,1,'ли'],[64,1,'мы'],[62,1,'до'],[60,3,'мой']
+];
+const MOON = [
+  [61,3],[68,1],[73,1],[76,1],[68,1],[73,1],[76,1],
+  [61,3],[68,1],[73,1],[76,1],[68,1],[73,1],[76,1],
+  [76,3],[68,1],[73,1],[76,1],
+  [77,3],[68,1],[73,1],[76,1],
+  [76,2],[75,2],[72,2],[71,2],
+  [72,2],[75,2],[76,3],[68,1],[73,1],[76,1],
+  [79,1],[80,1],[79,1],[77,1],[79,4],
+  [61,3],[68,1],[73,1],[76,1],[68,1],[73,1],[76,1],
+  [76,3],[68,1],[73,1],[76,1],
+  [77,3],[68,1],[73,1],[76,1],
+  [76,2],[75,2],[72,2],[71,2],
+  [72,2],[75,2],[76,4]
+];
+
+// Тили-тили-бом — ля-минор (фа-фа-до-до-си), по табу KalimbaTabs
+const TILI = [
+  [65,1,'ти'],[65,1,'ли'],[72,1,'ти'],[72,1,'ли'],[71,4,'бом'],[0,1,''],
+  [65,1,'ти'],[65,1,'ли'],[72,1,'ти'],[72,1,'ли'],[71,4,'бом'],[0,1,''],
+  [67,1,'за'],[65,1,'крой'],[65,1,'гла'],[77,3,'за'],[77,1,'ско'],[76,1,'ре'],[77,2,'е'],[0,1,''],
+  [74,1,'кто'],[74,1,'то'],[76,1,'хо'],[72,1,'дит'],[67,1,'за'],[69,1,'ок'],[65,2,'ном'],[0,1,''],
+  [79,1,'и'],[79,1,'сту'],[81,1,'чит'],[79,1,'ся'],[79,1,'в'],[81,1,'две'],[77,2,'ри'],[0,1,''],
+  [67,2,'ри-и-и'],[65,3,'и-и-и'],[0,1,''],
+  [65,1,'ти'],[65,1,'ли'],[72,1,'ти'],[72,1,'ли'],[71,4,'бом'],[0,1,''],
+  [65,1,'ти'],[65,1,'ли'],[72,1,'ти'],[72,1,'ли'],[71,4,'бом'],[0,1,''],
+  [67,1,'кри'],[65,1,'чит'],[65,1,'ноч'],[77,3,'на'],[77,1,'я'],[76,1,'пти'],[77,2,'ца'],[0,1,''],
+  [74,1,'он'],[74,1,'у'],[76,1,'же'],[72,1,'про'],[67,1,'брал'],[69,1,'ся'],[65,2,'в дом'],[0,1,''],
+  [67,1,'к-те-е'],[67,1,'ем-ко'],[81,1,'му-у'],[81,1,'не'],[79,1,'спи-и'],[81,1,'тся'],[77,1,'ся-и'],[67,1,'и-и'],[65,3,'и-и-и'],[0,1,''],
+  [65,1,'ти'],[65,1,'ли'],[72,1,'ти'],[72,1,'ли'],[71,4,'бом'],[0,1,''],
+  [71,1,'ты'],[69,1,'слы'],[65,2,'шишь'],[0,1,''],
+  [65,1,'кто'],[72,1,'то'],[72,1,'ря'],[71,2,'до'],[67,1,'ом-и'],[65,2,'и-и'],[0,1,''],
+  [77,1,'при'],[76,1,'та'],[77,1,'ил'],[74,1,'ся'],[74,1,'за'],[76,1,'у'],[72,2,'глом'],[0,1,''],
+  [67,1,'и'],[69,1,'про'],[65,1,'нза'],[79,1,'ет'],[79,1,'взгля'],[81,1,'до'],[79,1,'ом'],[79,1,'ом-и'],[81,1,'и-и'],[77,1,'о-о'],[67,1,'и-и'],[65,3,'и-и-и'],[0,1,''],
+  [65,1,'ти'],[65,1,'ли'],[72,1,'ти'],[72,1,'ли'],[71,4,'бом'],[0,1,''],
+  [65,1,'ти'],[65,1,'ли'],[72,1,'ти'],[72,1,'ли'],[71,4,'бом'],[0,1,''],
+  [67,1,'за'],[65,1,'крой'],[65,1,'гла'],[77,3,'за'],[77,1,'ско'],[76,1,'ре'],[77,2,'е'],[0,1,''],
+  [74,1,'кто'],[74,1,'то'],[76,1,'хо'],[72,1,'дит'],[67,1,'за'],[69,1,'ок'],[65,2,'ном'],[0,1,''],
+  [79,1,'и'],[79,1,'сту'],[81,1,'чит'],[79,1,'ся'],[79,1,'в'],[81,1,'две'],[77,3,'ри'],[65,3,'ри-и-и']
+];
+
+const SONGS = [
+  {id:'kuz', name:'Кузнечик',      em:'🦗', notes:KUZ},
+  {id:'yol', name:'Ёлочка',        em:'🎄', notes:YOL},
+  {id:'may', name:'Маленькой ёлочке', em:'🎁', notes:MAY},
+  {id:'koz', name:'Серенький козлик', em:'🐐', notes:KOZ},
+  {id:'ant', name:'Антошка',       em:'🥔', notes:ANT},
+  {id:'uly', name:'Улыбка',        em:'😊', notes:ULY},
+  {id:'obl', name:'Облака',        em:'☁️', notes:OBL},
+  {id:'tili', name:'Тили-тили-бом', em:'👻', notes:TILI},
+  {id:'moon', name:'Лунная соната',  em:'🌙', notes:MOON},
+  {id:'oda', name:'Ода к радости', em:'🎵', notes:ODA}
+];
+
+// ---------- хранилище ----------
+let progress = {};
+try { progress = JSON.parse(localStorage.getItem('piano_stars')||'{}'); } catch(e){ progress = {}; }
+function starCount(){ return SONGS.reduce((s,x)=>s+(progress[x.id]||0),0); }
+function saveProgress(){ try{ localStorage.setItem('piano_stars', JSON.stringify(progress)); }catch(e){} }
+
+// ---------- состояние ----------
+const state = { song:null, mode:'free', pos:0, slow:false, listening:false, wrongSince:0 };
+
+// ---------- аудио ----------
+let actx = null;
+function ensureAudio(){
+  if(!actx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(AC) actx = new AC();
+  }
+  if(actx && actx.state === 'suspended') actx.resume();
+}
+function playNote(midi, dur){
+  if(!actx) return;
+  const t = actx.currentTime;
+  const f = 440*Math.pow(2,(midi-69)/12);
+  const g = actx.createGain();
+  g.connect(actx.destination);
+  const d = dur || 1.0;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.5, t+0.015);
+  g.gain.exponentialRampToValueAtTime(0.18, t+0.25);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+d+0.5);
+  const o1 = actx.createOscillator();
+  o1.type='triangle'; o1.frequency.value=f;
+  o1.connect(g); o1.start(t); o1.stop(t+d+0.6);
+  const o2 = actx.createOscillator();
+  o2.type='sine'; o2.frequency.value=f*2;
+  const g2 = actx.createGain(); g2.gain.value=0.25;
+  o2.connect(g2); g2.connect(g);
+  o2.start(t); o2.stop(t+d+0.6);
+  const o3 = actx.createOscillator();
+  o3.type='sine'; o3.frequency.value=f*3;
+  const g3 = actx.createGain(); g3.gain.value=0.10;
+  o3.connect(g3); g3.connect(g);
+  o3.start(t); o3.stop(t+d+0.6);
+}
+
+// ---------- озвучка ----------
+function speak(text, rate){
+  try{
+    if(!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ru-RU';
+    u.rate = rate || 1.0;
+    u.pitch = 1.15;
+    const voices = speechSynthesis.getVoices();
+    const ru = voices.find(v=>/ru/i.test(v.lang));
+    if(ru) u.voice = ru;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+// ---------- построение пианино ----------
+const piano = document.getElementById('piano');
+const keyEls = {};
+function buildPiano(){
+  piano.innerHTML='';
+  WHITES.forEach((w,i)=>{
+    const el = document.createElement('div');
+    el.className='white';
+    el.innerHTML = '<span class="lbl">'+w.n.toUpperCase()+(w.oct===2?'′':'')+'</span>';
+    piano.appendChild(el);
+    keyEls[w.m] = el;
+  });
+  const wCount = WHITES.length;
+  const wPct = 100/wCount;
+  BLACKS.forEach(b=>{
+    const el = document.createElement('div');
+    el.className='black';
+    el.style.left = ((b.w+1)*wPct - 3.1) + '%';
+    el.innerHTML = '<span class="lbl">'+b.n+'</span>';
+    piano.appendChild(el);
+    keyEls[b.m] = el;
+  });
+  WHITES.forEach(w=>{
+    const el = keyEls[w.m];
+    el.addEventListener('pointerdown', ev=>{ ev.preventDefault(); keyDown(w.m); });
+  });
+  BLACKS.forEach(b=>{
+    keyEls[b.m].addEventListener('pointerdown', ev=>{ ev.preventDefault(); keyDown(b.m); });
+  });
+}
+function label(m){
+  const w = WHITES.find(x=>x.m===m);
+  if(w) return w.n + (w.oct===2?'′':'');
+  const b = BLACKS.find(x=>x.m===m);
+  return b ? b.n : '';
+}
+
+// ---------- клавиша ----------
+function keyDown(midi){
+  ensureAudio();
+  const el = keyEls[midi];
+  if(el){
+    el.classList.add('pressed');
+    setTimeout(()=>el.classList.remove('pressed'), 180);
+  }
+  playNote(midi);
+  if(state.mode==='free' || state.mode==='done'){
+    floatNote();
+    return;
+  }
+  if(state.mode==='listen') return; // звук идёт сам
+  if(state.mode==='learn') checkNote(midi);
+}
+function floatNote(){
+  const e = document.createElement('div');
+  e.className='float';
+  e.textContent = ['🎵','🎶','✨','🎹'][Math.floor(Math.random()*4)];
+  e.style.left = (20+Math.random()*60)+'vw';
+  e.style.top = (30+Math.random()*30)+'vh';
+  document.body.appendChild(e);
+  setTimeout(()=>e.remove(), 1500);
+}
+
+// ---------- проверка ноты в режиме обучения ----------
+function checkNote(midi){
+  if(!state.song || state.pos >= state.song.notes.length) return;
+  const target = state.song.notes[state.pos];
+  if(target[0]===0){ // пауза в мелодии — любая клавиша пропускает её дальше
+    state.pos++;
+    updateTape();
+    if(state.pos >= state.song.notes.length) finishSong();
+    return;
+  }
+  if(midi === target[0]){
+    const el = keyEls[midi];
+    el.classList.add('ok');
+    setTimeout(()=>el.classList.remove('ok'), 350);
+    state.pos++;
+    // паузы не ждём: подсветка сразу встаёт на следующую реальную ноту
+    while(state.pos < state.song.notes.length && state.song.notes[state.pos][0]===0) state.pos++;
+    updateTape();
+    if(state.pos >= state.song.notes.length) finishSong();
+  } else {
+    const now = Date.now();
+    const el = keyEls[midi];
+    if(el){
+      el.classList.add('wrong');
+      setTimeout(()=>el.classList.remove('wrong'), 350);
+    }
+    if(now - state.wrongSince > 1600){
+      state.wrongSince = now;
+      setHint('Нужна нота: '+label(target[0])+'! Найди подсвеченную клавишу 🎯');
+    }
+  }
+}
+
+// ---------- лента ----------
+const tape = document.getElementById('tape');
+function buildTape(){
+  tape.innerHTML='';
+  if(!state.song){
+    tape.innerHTML = '<div class="note"><span class="num">🎹</span><span class="syl">Выбери песенку сверху</span></div>';
+    return;
+  }
+  state.song.notes.forEach((n,i)=>{
+    const d = document.createElement('div');
+    d.className='note'+(n[0]===0?' rest':'');
+    d.innerHTML = '<span class="num">'+(n[0]===0?'☁️':label(n[0]))+'</span><span class="syl">'+(n[2]||'')+'</span>';
+    tape.appendChild(d);
+  });
+  updateTape(true);
+}
+function updateTape(noScroll){
+  if(!state.song) return;
+  const items = tape.children;
+  for(let i=0;i<items.length;i++){
+    items[i].classList.toggle('done', i < state.pos);
+    items[i].classList.toggle('cur', i === state.pos);
+    items[i].classList.toggle('next', i === state.pos+1);
+  }
+  if(state.mode==='learn' && state.song){
+    clearGlows();
+    const target = state.song.notes[state.pos];
+    if(target[0]!==0 && keyEls[target[0]]) keyEls[target[0]].classList.add('glow');
+  }
+  const cur = items[state.pos];
+  if(cur && !noScroll){
+    const wrap = document.getElementById('tapeWrap');
+    wrap.scrollTo({left: cur.offsetLeft - wrap.clientWidth/2 + cur.clientWidth/2, behavior:'smooth'});
+  }
+}
+
+// ---------- режимы ----------
+const btnListen = document.getElementById('btnListen');
+const btnLearn  = document.getElementById('btnLearn');
+const btnSpeed  = document.getElementById('btnSpeed');
+const btnRestart= document.getElementById('btnRestart');
+const hintEl    = document.getElementById('hint');
+
+function unitTime(){ return state.slow ? 0.30 : 0.185; }
+
+let listenTimers = [];
+function stopListen(){
+  listenTimers.forEach(clearTimeout);
+  listenTimers = [];
+  state.listening = false;
+  if(state.mode==='listen') state.mode='free';
+  btnListen.textContent='▶ Послушать';
+  btnListen.classList.remove('stop');
+  btnListen.classList.add('listen');
+  clearGlows();
+}
+function clearGlows(){
+  Object.values(keyEls).forEach(el=>el.classList.remove('glow','cur'));
+}
+
+function startListen(){
+  ensureAudio();
+  if(state.listening){ stopListen(); setHint('Остановил 🙈 Нажми «Послушать» ещё раз'); return; }
+  if(!state.song) return;
+  state.mode='listen';
+  state.listening=true;
+  btnListen.textContent='■ Стоп';
+  btnListen.classList.remove('listen');
+  btnListen.classList.add('stop');
+  state.pos=0;
+  buildTape();
+  let t = 400;
+  const notes = state.song.notes;
+  for(let i=0;i<notes.length;i++){
+    const n = notes[i];
+    listenTimers.push(setTimeout(()=>{
+      state.pos=i;
+      updateTape();
+      clearGlows();
+      if(n[0]!==0){
+        playNote(n[0], n[1]*unitTime()*0.9);
+        const el = keyEls[n[0]];
+        if(el) el.classList.add('glow');
+      }
+    }, t));
+    t += n[1]*unitTime()*1000;
+  }
+  listenTimers.push(setTimeout(()=>{
+    stopListen();
+    finishSong(true);
+  }, t+300));
+}
+
+function startLearn(){
+  if(!state.song) return;
+  stopListen();
+  state.mode='learn';
+  state.pos=0;
+  buildTape();
+  setHint('Играй по подсвеченным клавишам! 🎯');
+}
+
+function restartSong(){
+  if(!state.song) return;
+  stopListen();
+  if(state.mode!=='learn') state.mode='learn';
+  state.pos=0;
+  buildTape();
+  setHint('Начинаем сначала! 💪');
+}
+
+function setHint(text){ hintEl.textContent = text; }
+
+// ---------- финал ----------
+function finishSong(auto){
+  clearGlows();
+  if(auto){
+    setHint('Послушал песню! Теперь сыграй её сам 🎹');
+    return;
+  }
+  progress[state.song.id] = (progress[state.song.id]||0)+1;
+  saveProgress();
+  renderSongs();
+  renderStars();
+  confetti();
+  speak('Молодец! Ты сыграл песню ' + state.song.name + '!');
+  document.getElementById('bannerText').textContent = 'Ты сыграл «'+state.song.name+'»! ⭐';
+  document.getElementById('banner').classList.add('show');
+  state.mode='done';
+}
+function confetti(){
+  const colors=['#f5b301','#57b368','#4a90d9','#e05d5d','#b07fd9','#f0a30a'];
+  for(let i=0;i<44;i++){
+    const c = document.createElement('div');
+    c.className='conf';
+    c.style.left = Math.random()*100+'vw';
+    c.style.top = '-30px';
+    c.style.background = colors[i%colors.length];
+    c.style.animationDelay = (Math.random()*0.7)+'s';
+    c.style.animationDuration = (2+Math.random()*1.6)+'s';
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(), 4200);
+  }
+}
+document.getElementById('btnAgain').addEventListener('click', ()=>{
+  document.getElementById('banner').classList.remove('show');
+  startLearn();
+});
+
+// ---------- карточки песен ----------
+const songsEl = document.getElementById('songs');
+function renderSongs(){
+  songsEl.innerHTML='';
+  SONGS.forEach(s=>{
+    const b = document.createElement('div');
+    b.className='songBtn'+(state.song && state.song.id===s.id?' active':'');
+    const c = progress[s.id]||0;
+    b.innerHTML = '<span class="em">'+s.em+'</span><span class="nm">'+s.name+'</span>'+
+      '<span class="cnt">'+(c>0?('⭐ ×'+c):'')+'</span>';
+    b.addEventListener('click', ()=>selectSong(s.id));
+    songsEl.appendChild(b);
+  });
+}
+function renderStars(){
+  document.getElementById('stars').textContent = '⭐ ' + starCount();
+}
+
+function selectSong(id){
+  stopListen();
+  const s = SONGS.find(x=>x.id===id);
+  state.song = s;
+  state.mode='free';
+  state.pos=0;
+  renderSongs();
+  buildTape();
+  btnListen.disabled=false;
+  btnLearn.disabled=false;
+  btnRestart.disabled=false;
+  setHint('Песенка «'+s.name+'» выбрана! Послушай её 🎧');
+}
+
+// ---------- скорость ----------
+btnSpeed.addEventListener('click', ()=>{
+  state.slow = !state.slow;
+  btnSpeed.textContent = state.slow ? '🐢 Медленно' : '🐇 Обычно';
+});
+// начинается «медленно» по умолчанию — так проще учиться
+state.slow = true;
+
+btnListen.addEventListener('click', startListen);
+btnLearn.addEventListener('click', startLearn);
+btnRestart.addEventListener('click', restartSong);
+
+// ---------- клавиатура ПК ----------
+const KEYMAP = {
+  'z':60,'s':61,'x':62,'d':63,'c':64,'v':65,'g':66,'b':67,'h':68,'n':69,'j':70,'m':71,
+  'q':72,'2':73,'w':74,'3':75,'e':76,'r':77,'5':78,'t':79,'6':80,'y':81,'7':82,'u':83
+};
+document.addEventListener('keydown', e=>{
+  if(e.repeat) return;
+  const m = KEYMAP[e.key.toLowerCase()];
+  if(m) keyDown(m);
+});
+
+// ---------- крупная клавиатура (полноэкранный режим) ----------
+const btnFull = document.getElementById('btnFull');
+btnFull.addEventListener('click', ()=>{
+  ensureAudio();
+  const el = document.documentElement;
+  if(!document.fullscreenElement){
+    (el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);
+    try{ screen.orientation.lock('landscape').catch(()=>{}); }catch(e){}
+  } else {
+    (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document);
+  }
+});
+document.addEventListener('fullscreenchange', ()=>{
+  btnFull.textContent = document.fullscreenElement ? '✕ Выйти' : '⛶ Во весь экран';
+});
+
+// ---------- старт ----------
+buildPiano();
+renderSongs();
+renderStars();
+buildTape();
+setHint('Выбери песенку и слушай 🎧');
+if('speechSynthesis' in window){ speechSynthesis.getVoices(); }
+})();
+</script>
+</body>
+</html>

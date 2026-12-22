@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Кешбэк-центр — мои карты</title>
+<style>
+  :root{
+    --bg:#0e1320; --bg2:#161d2e; --card:#1a2234; --card2:#202941;
+    --txt:#e8edf7; --muted:#8fa0bd; --line:#2a3550;
+    --accent:#ffc94d; --accent2:#5aa8ff; --good:#4fd58c; --warn:#ff9d5c;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{background:var(--bg); color:var(--txt); font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; min-height:100vh}
+  header{position:sticky; top:0; z-index:10; background:linear-gradient(180deg,#131a2b 95%,rgba(19,26,43,0)); padding:14px 16px 10px; border-bottom:1px solid var(--line)}
+  .hrow{display:flex; align-items:center; gap:10px; flex-wrap:wrap; max-width:1000px; margin:0 auto}
+  h1{font-size:1.25rem; letter-spacing:.3px}
+  h1 small{color:var(--muted); font-weight:400; font-size:.8rem; margin-left:6px}
+  #search{flex:1 1 200px; min-width:160px; max-width:340px; margin-left:auto; background:var(--card); border:1px solid var(--line); color:var(--txt); border-radius:10px; padding:9px 12px; font-size:.95rem; outline:none}
+  #search:focus{border-color:var(--accent2)}
+  nav{display:flex; gap:6px; max-width:1000px; margin:10px auto 0; overflow-x:auto; padding-bottom:2px}
+  nav button{background:var(--card); border:1px solid var(--line); color:var(--muted); padding:8px 14px; border-radius:20px; font-size:.9rem; cursor:pointer; white-space:nowrap}
+  nav button.on{background:var(--accent); color:#1a1400; border-color:var(--accent); font-weight:600}
+  main{max-width:1000px; margin:0 auto; padding:16px}
+  .page{display:none}
+  .page.on{display:block}
+  .note{color:var(--muted); font-size:.82rem; margin:2px 0 14px}
+  /* схема */
+  .scheme-row{display:flex; align-items:center; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:7px; cursor:default}
+  .scheme-row .pct{min-width:52px; text-align:center; font-weight:700; font-size:1.02rem; color:var(--good); background:rgba(79,213,140,.12); border-radius:8px; padding:3px 6px}
+  .scheme-row .cat{flex:1; font-size:.98rem}
+  .scheme-row .cardname{color:var(--muted); font-size:.9rem; white-space:nowrap}
+  .scheme-row.dim .pct{color:var(--muted); background:rgba(143,160,189,.1)}
+  .check-block{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:16px}
+  .check-block h3{font-size:1rem; margin-bottom:8px}
+  .check-item{display:flex; align-items:flex-start; gap:9px; padding:6px 0; border-bottom:1px dashed var(--line); cursor:pointer}
+  .check-item:last-child{border-bottom:none}
+  .check-item input{width:18px; height:18px; accent-color:var(--good); margin-top:2px; cursor:pointer}
+  .check-item.done label{text-decoration:line-through; color:var(--muted)}
+  .check-item label{cursor:pointer; font-size:.95rem}
+  .deadline{color:var(--warn); font-size:.85rem}
+  /* карты */
+  .cards-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:12px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; cursor:pointer; transition:border-color .15s}
+  .card:hover{border-color:var(--accent2)}
+  .card .top{display:flex; align-items:center; gap:9px}
+  .card .ico{font-size:1.4rem}
+  .card h4{font-size:1rem; line-height:1.25}
+  .card .bank{color:var(--muted); font-size:.82rem}
+  .card .tags{display:flex; flex-wrap:wrap; gap:5px; margin-top:9px}
+  .tag{background:var(--card2); border:1px solid var(--line); color:var(--txt); font-size:.78rem; padding:3px 8px; border-radius:12px}
+  .tag.green{color:var(--good); border-color:rgba(79,213,140,.4)}
+  .tag.blue{color:var(--accent2); border-color:rgba(90,168,255,.4)}
+  .tag.warn{color:var(--warn); border-color:rgba(255,157,92,.4)}
+  .card .holder{margin-top:8px; font-size:.8rem; color:var(--warn)}
+  .carddetails{display:none; background:var(--card2); border-radius:10px; margin-top:10px; padding:10px 12px; font-size:.88rem; line-height:1.5}
+  .carddetails ul{margin:4px 0 0 16px}
+  .carddetails li{margin-bottom:4px}
+  .carddetails .lbl{color:var(--accent); font-weight:600}
+  /* МСС */
+  .mcc-group{background:var(--card); border:1px solid var(--line); border-radius:12px; margin-bottom:8px; overflow:hidden}
+  .mcc-head{display:flex; align-items:center; gap:10px; padding:12px 14px; cursor:pointer; user-select:none}
+  .mcc-head .arr{margin-left:auto; color:var(--muted); transition:transform .15s}
+  .mcc-group.open .mcc-head .arr{transform:rotate(90deg)}
+  .mcc-body{display:none; padding:0 14px 12px; font-size:.9rem}
+  .mcc-group.open .mcc-body{display:block}
+  .mcc-body table{width:100%; border-collapse:collapse}
+  .mcc-body td{padding:5px 8px; border-top:1px solid var(--line); vertical-align:top}
+  .mcc-body td:first-child{white-space:nowrap; font-family:monospace; color:var(--accent2); font-weight:600}
+  .mcc-tip{background:rgba(90,168,255,.08); border:1px solid rgba(90,168,255,.3); border-radius:10px; padding:10px 12px; font-size:.85rem; color:var(--muted); margin-bottom:12px; line-height:1.5}
+  /* нюансы */
+  .nuance{background:var(--card); border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:10px; padding:12px 14px; margin-bottom:8px; font-size:.92rem; line-height:1.5}
+  .nuance b{color:var(--accent)}
+  .hidden{display:none !important}
+  footer{max-width:1000px; margin:0 auto; padding:8px 16px 24px; color:var(--muted); font-size:.78rem}
+  @media(max-width:520px){ .scheme-row{flex-wrap:wrap} .cardname{font-size:.8rem} }
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <h1>💰 Кешбэк-центр <small>декабрь 2026 🎄</small></h1>
+    <input id="search" type="search" placeholder="Поиск: карта, категория, МСС…">
+  </div>
+  <nav>
+    <button data-tab="scheme" class="on">Схема</button>
+    <button data-tab="cards">Карты</button>
+    <button data-tab="mcc">МСС-коды</button>
+    <button data-tab="nuances">Нюансы</button>
+  </nav>
+</header>
+<main>
+  <!-- СХЕМА -->
+  <section class="page on" id="page-scheme">
+    <p class="note">Категории на декабрь 2026. Актуальность схемы проверять в начале месяца — категории меняются.</p>
+    <div class="check-block">
+      <h3>✅ Действия месяца</h3>
+      <div id="checklist"></div>
+    </div>
+    <div id="scheme-list"></div>
+    <p class="note" style="margin-top:10px">1,11% на всё прочее — 💜 Дабрабыт «Спрауная» (базовая карта). Ещё одна база: 1% 🔵 БНБ «1-2-3» доп.</p>
+  </section>
+
+  <!-- КАРТЫ -->
+  <section class="page" id="page-cards">
+    <p class="note">Нажми на карточку — откроются детали: условия, категории, МСС, лимиты, нюансы.</p>
+    <div class="cards-grid" id="cards-grid"></div>
+  </section>
+
+  <!-- МСС -->
+  <section class="page" id="page-mcc">
+    <div class="mcc-tip"><b>Что такое МСС.</b> Merchant Category Code — четырёхзначный код вида деятельности продавца. Банк начисляет кешбэк не по названию магазина, а по его МСС. Один магазин может иметь разные МСС (терминал, сайт, приложение), а банки иногда корректируют списки — точные коды сверяй в правилах конкретной программы банка. Списки ниже — типовые для Беларуси.</div>
+    <div id="mcc-list"></div>
+  </section>
+
+  <!-- НЮАНСЫ -->
+  <section class="page" id="page-nuances">
+    <p class="note">Правила, которые легко забыть.</p>
+    <div id="nuances-list"></div>
+  </section>
+</main>
+<footer>Кешбэк-центр · декабрь 2026 · обновляется по схеме месяца. Выплаченный кешбэк — доход: заносить в «Мой капитал».</footer>
+
+<script>
+"use strict";
+/* ===== ДАННЫЕ (правим здесь при обновлении условий) ===== */
+const MONTH = {title:"Декабрь 2026", schemeFile:"finance/cashback/scheme-2026-12.md"};
+
+const CHECKLIST = [
+  {t:"Отключить тонинг «Нине»"},
+  {t:"Отключить ВБ клуб"},
+  {t:"МТС деньги «София»"},
+  {t:"Кашалот: 20 р"},
+  {t:"Паритет: «3 по 10» на двух картах"},
+  {t:"Беларусбанк: вернуть лимит + физ. карту"},
+  {t:"Отключить в «1-2-3» суперпозицию", d:"до 01.01.2027"}
+];
+
+const SCHEME = [
+  {p:"10%",   cat:"21 век",                 card:"🟢 Сбер"},
+  {p:"5%",    cat:"АЗС",                    card:"🔵 1-2-3"},
+  {p:"5%",    cat:"WB",                     card:"🔵 1-2-3"},
+  {p:"5%",    cat:"OZON",                   card:"🔵 1-2-3"},
+  {p:"5%",    cat:"питомцы",                card:"🔵 1-2-3 доп"},
+  {p:"5%",    cat:"Такси",                  card:"🔵 1-2-3 Нина"},
+  {p:"5%",    cat:"фастфуд",                card:"🔵 1-2-3 Нина"},
+  {p:"5%",    cat:"5 элемент",              card:"⬜ Сияй"},
+  {p:"5%",    cat:"Соседи",                 card:"⬜ Сияй"},
+  {p:"5%",    cat:"Мандарин Плаза",         card:"⬜ Сияй"},
+  {p:"3%",    cat:"одежда",                 card:"🟡 Шоппер"},
+  {p:"2,5%",  cat:"продукты",               card:"🟡 Шоппер"},
+  {p:"3%",    cat:"Мастак",                 card:"🟢 Сбер"},
+  {p:"3%",    cat:"аптеки",                 card:"🟢 Сбер"},
+  {p:"2%",    cat:"ЕРИП",                   card:"🔵 1-2-3"},
+  {p:"2%",    cat:"всё (такси, рестораны, аптеки, детские, маркетплейсы, отдых, косметика, розница, товары для дома)", card:"⚫ Цептер"},
+  {p:"2,5%",  cat:"АЗС",                    card:"🔴 Альфа Нина"},
+  {p:"2%",    cat:"рестораны",              card:"🔴 Альфа моя"},
+  {p:"2%",    cat:"такси",                  card:"🔴 Альфа жены"},
+  {p:"2%",    cat:"Яндекс такси",           card:"🟢 Сбер"},
+  {p:"1,5%",  cat:"FIX PRICE",              card:"🔴 Альфа моя"},
+  {p:"1,5%",  cat:"аптеки",                 card:"🔴 Альфа моя"},
+  {p:"1%",    cat:"АЗС",                    card:"🟢 Сбер"},
+  {p:"1%",    cat:"коммуналка",             card:"🟢 Сбер"},
+  {p:"1%",    cat:"всё",                    card:"🔵 1-2-3 доп"},
+  {p:"1,11%", cat:"всё прочее (база)",      card:"💜 Спрауная", dim:true},
+  {p:"1%",    cat:"всё",                    card:"🟦 Кашалот (Нина)", dim:true},
+  {p:"0,5%",  cat:"коммуналка / ЕРИП",      card:"🟦 Кашалот (Нина)", dim:true}
+];
+
+const CARDS = [
+ {ico:"🟡", bank:"МТБанк", name:"«Шоппер»", holder:"", tags:[["green","2,5% продукты"],["green","3% одежда"],["blue","зарплатная"],["blue","бесплатно"]], more:[
+   {l:"Постоянные условия", v:"2,5% на продукты; 3% на одежду. Работает без ежемесячной настройки категорий."},
+   {l:"Тип", v:"Пласт Visa, бесплатная, зарплатная."}]},
+ {ico:"🔵", bank:"БНБ", name:"«1-2-3» ×2 (основная + «доп»)", holder:"доп — вторая карта; «Нина» — карта жены", tags:[["green","5% АЗС, WB, OZON"],["green","5% питомцы (доп)"],["blue","2% ЕРИП"],["blue","бесплатно"]], more:[
+   {l:"Категории декабря", v:"основная: 5% АЗС, 5% WB, 5% OZON, 2% ЕРИП; доп: 5% питомцы, 1% всё; Нина: 5% такси, 5% фастфуд."},
+   {l:"Тип", v:"Виртуальная Белкарт + пласт Mastercard. Условия по акции на весь срок действия."},
+   {l:"Нюанс", v:"Категории задаются ежемесячно — сверять со схемой месяца."},
+   {l:"Задача", v:"Отключить суперпозицию до 01.01.2027."}]},
+ {ico:"🟢", bank:"Сбер", name:"«Сберкарта»", holder:"", tags:[["green","10% 21 век"],["green","3% аптеки, Мастак"],["blue","зарплатная"],["blue","бесплатно"]], more:[
+   {l:"Категории декабря", v:"10% 21 век; 3% Мастак, 3% аптеки; 2% Яндекс такси; 1% АЗС, 1% коммуналка."},
+   {l:"Тип", v:"Пласт Белкарт, бесплатная, зарплатная. Категории ежемесячно."}]},
+ {ico:"🔴", bank:"Альфа", name:"«Smart Digital» ×2 («моя» + «жены»)", holder:"«жена» — карта жены; «Нина» — АЗС у карты жены", tags:[["green","2,5% АЗС (Нина)"],["green","2% рестораны, такси"],["blue","1,5% FIX PRICE, аптеки"],["blue","виртуальные"]], more:[
+   {l:"Категории декабря", v:"моя: 2% рестораны, 1,5% FIX PRICE, 1,5% аптеки; жены: 2% такси, 2,5% АЗС (Нина)."},
+   {l:"Тип", v:"Виртуальные Белкарт, бесплатные. Категории ежемесячно."}]},
+ {ico:"⬜", bank:"БелВЭБ", name:"«Сияй»", holder:"", tags:[["green","5% 5 элемент, Соседи, Мандарин Плаза"],["warn","прислана не та карта"]], more:[
+   {l:"Статус", v:"Подключена 01.12.2026, но банк прислал НЕ ТУ карту, новую не выпустил. Пока не работает — статус уточнить."},
+   {l:"Бесплатность", v:"До 01.07.2027 — следить за датой, предупредить заранее."},
+   {l:"Категории декабря", v:"5% 5 элемент, 5% Соседи, 5% Мандарин Плаза."}]},
+ {ico:"⚫", bank:"Цептер", name:"Цептеркарды ×2 + виртуальная Белкарт", holder:"", tags:[["green","2% на всё"],["green","3% годовых"],["blue","бесплатно"]], more:[
+   {l:"Постоянные условия", v:"2% на всё (такси, рестораны, аптеки, детские товары, маркетплейсы, отдых, косметика, розница, товары для дома); 3% годовых на остаток."},
+   {l:"Роль", v:"Добивка для категорий без акций — перекрывает базы ниже 2%."}]},
+ {ico:"💚", bank:"МТБанк", name:"Куфар Карта", holder:"", tags:[["green","2% баллами всё"],["green","1% продукты, АЗС"],["warn","баллами, не деньгами"]], more:[
+   {l:"Основные ставки", v:"2% баллами за все безналичные; 1% — продуктовые (МСС 5411) и АЗС (5541, 5542, 5983); до 50% — бронирование жилья через «Куфар Оплату» (≤15 ББ за операцию); 10% — «Куфар Доставка» (≤5 ББ за операцию)."},
+   {l:"Лимиты", v:"Не более 200 ББ в месяц и не более 200 ББ за операцию."},
+   {l:"Не начисляются", v:"ЕРИП, переводы, e-pay.by, банкоматы/инфокиоски, казино, оплаты через интернет-банк/Moby, устройства банков на Белпочте/Европочте."},
+   {l:"Тратить баллы", v:"Сертификаты/промокоды партнёров: «Евроопт», «Мила», АЗС «А-100» и др."},
+   {l:"Нюансы", v:"1 балл = 1 BYN. Баллы не сгорают, но аннулируются при неактивности 6+ месяцев. Комиссия «Куфар Оплата» 1,5% (мин. 0,49 BYN) вместо 3%. Скидка до 20% на продвижение объявлений. Срок действия карты 5 лет."}]},
+ {ico:"💜", bank:"Дабрабыт", name:"«Спрауная»", holder:"", tags:[["green","1,11% на всё"],["blue","базовая карта"],["blue","бесплатно"]], more:[
+   {l:"Роль", v:"Базовая карта для «всего остального» — то, на что нет других акций: 1,11% на всё."},
+   {l:"Тип", v:"Виртуальная, бесплатно."}]},
+ {ico:"⭐", bank:"Статусбанк", name:"«Статускарта»", holder:"", tags:[["green","1,5% при обороте 300 р"],["green","3% годовых"],["warn","прогон раз в полгода"]], more:[
+   {l:"Условие", v:"1,5% на всё — только при обороте 300 р по категориям."},
+   {l:"Обязательно", v:"Раз в полгода прогонять деньги, иначе комиссия за неактивность."},
+   {l:"Бонус", v:"3% годовых на остаток."}]},
+ {ico:"🟦", bank:"Белгазпромбанк", name:"«Кашалот» (Нина)", holder:"Нина", tags:[["green","1% на всё"],["green","0,5% коммуналка, ЕРИП"],["warn","карта жены"]], more:[
+   {l:"Постоянные условия", v:"1% на всё; 0,5% коммуналка и ЕРИП."},
+   {l:"Задача месяца", v:"Кашалот: 20 р."},
+   {l:"Тип", v:"Пласт."}]},
+ {ico:"🟢", bank:"Беларусбанк", name:"Зарплатная", holder:"", tags:[["green","можно всё"],["blue","ЕРИП без комиссии"],["blue","зарплатная"]], more:[
+   {l:"Роль", v:"Переводы, ЕРИП без комиссии — «можно всё»."},
+   {l:"Задача месяца", v:"Вернуть лимит + физ. карту."}]},
+ {ico:"🟤", bank:"Паритет", name:"Акционные карты", holder:"", tags:[["green","«3 по 10» (декабрь)"],["warn","акции"]], more:[
+   {l:"Декабрь 2026", v:"Акция «3 по 10» на двух картах."},
+   {l:"Роль", v:"Запасная, берём акционные предложения."}]},
+ {ico:"🟥", bank:"БСБ", name:"«Сеница»", holder:"", tags:[["blue","виртуальная"],["blue","запасная"]], more:[{l:"Роль", v:"Запасная виртуальная карта, бесплатно."}]},
+ {ico:"🌾", bank:"Белагропромбанк", name:"Белкарт премиум", holder:"", tags:[["blue","премиум"],["blue","запасная"]], more:[{l:"Роль", v:"Запасная, бесплатно."}]},
+ {ico:"🏛", bank:"Белинвест", name:"Виртуальная Белкарт", holder:"", tags:[["blue","виртуальная"],["blue","запасная"]], more:[{l:"Роль", v:"Запасная, бесплатно."}]},
+ {ico:"🏦", bank:"Технобанк", name:"Виртуальная Белкарт", holder:"", tags:[["blue","виртуальная"],["blue","запасная"]], more:[{l:"Роль", v:"Запасная, бесплатно."}]},
+ {ico:"🚫", bank:"Решение", name:"—", holder:"", tags:[["warn","нет карт"]], more:[{l:"Статус", v:"Нет карт и счетов."}]},
+ {ico:"🚪", bank:"Приорбанк", name:"—", holder:"", tags:[["warn","нужен визит"]], more:[{l:"Статус", v:"Нужен визит в офис, приложение не пускает."}]}
+];
+
+const MCC = [
+ {cat:"🛒 Продукты, супермаркеты", codes:[["5411","Супермаркеты, продуктовые магазины — главный код (Евроопт, Соседи, 21 век, Корона, Алми, Green…)"],["5422","Мясо и мясные продукты"],["5431","Супермаркеты-мини, бакалея"],["5441","Хлеб, кондитерские, булочные"],["5451","Кондитерские изделия, сладости"],["5462","Пекарни, кафе-кондитерские"],["5499","Прочие продовольственные магазины"],["5297/5298","Кулинария, готовая еда"],["5311","Дискаунтеры (FIX PRICE и подобные) — иногда идёт сюда"]] },
+ {cat:"⛽ АЗС", codes:[["5541","АЗС с обслуживанием"],["5542","Автоматические АЗС"],["5983","Заправка топливом"]] },
+ {cat:"💊 Аптеки", codes:[["5912","Аптеки и аптечные пункты"],["5122","Оптовая продажа лекарств (редко)"]] },
+ {cat:"🍽 Рестораны и фастфуд", codes:[["5811","Кафе, бары, клубы"],["5812","Рестораны, кафе"],["5813","Пьющие заведения (бары)"],["5814","Фастфуд, заведения быстрого питания"]] },
+ {cat:"🚕 Такси и транспорт", codes:[["4121","Такси"],["4789","Прочие транспортные услуги"],["4899","Транспортные услуги (в ряде банков сюда же)"]] },
+ {cat:"👗 Одежда и обувь", codes:[["5611","Мужская одежда"],["5621","Женская одежда (готовая)"],["5632","Женские аксессуары"],["5641","Бельё"],["5651","Спортивная одежда"],["5655","Детская одежда"],["5661","Обувь"],["5691","Одежда и обувь (универсальные)"],["5697","Ателье, подгонка"],["5699","Прочие галантереи и одежда"],["5949","Магазины обуви и кожгалантереи"]] },
+ {cat:"🛍 Маркетплейсы (WB / Ozon)", codes:[["5964","Прямой маркетинг / торговля по каталогам — Ozon чаще всего здесь"],["5262","Маркетплейсы — Ozon (часто)"],["5300","Оптовые магазины — WB и Ozon иногда"],["5691","WB: одежда и обувь (периодически)"],["5999","Розничные магазины прочие — иногда"]], tip:"Код зависит от типа оплаты и терминала. Оплата картой с кешбэком — обычная цена; «зелёная» цена маркетплейса — за счёт оплаты внутренними способами. Лайфхак: покупать сертификаты маркетплейса картой с кешбэком, активировать и платить с баланса." },
+ {cat:"🔨 Стройматериалы (Мастак)", codes:[["5039","Строительные материалы"],["5199","Хозяйственные товары"],["5211","Лес, пиломатериалы"],["5251","Скобяные товары, хозинструмент"],["5231","Краски, лак, обои"],["5263","Ковровые покрытия"],["5714","Товары для дома, обои, ковры"]] },
+ {cat:"📱 Электроника (5 элемент)", codes:[["5732","Радио, ТВ, электроника"],["5734","Компьютерный софт"],["5045","Компьютеры и комплектующие"],["5946","Фотоаппаратура"],["5735","Аудио- и видеозаписи"]] },
+ {cat:"🐾 Питомцы", codes:[["5995","Зоомагазины"],["0742","Ветеринарные услуги"]] },
+ {cat:"💡 Коммуналка, ЕРИП, связь", codes:[["4900","Коммунальные услуги (общий)"],["4911","Электроэнергия"],["4931","Электро-, газо-, водоснабжение"],["4999","Прочие коммунальные и бытовые"],["9399","Неторговые операции (ЕРИП-платежи чаще всего проходят здесь)"],["4814","Телеком-услуги (связь, интернет)"]], tip:"ЕРИП — это канал оплаты, а не МСС-категория: внутри ЕРИП разные услуги кодируются по-разному (чаще неторговые 9399). «Коммуналка» и «ЕРИП» в схеме — отдельные категории." },
+ {cat:"🧴 Косметика", codes:[["5977","Косметика, парфюмерия (иногда сюда же — бытовая химия)"]] },
+ {cat:"🚗 Автоуслуги и мойки", codes:[["7542","Автомойки"],["7538","Сервис и ремонт авто"],["7549","Прочие автоуслуги"]] },
+ {cat:"🎁 Спорт и хобби", codes:[["5941","Спорттовары, велосипеды"],["5945","Хобби, игрушки, игры"],["5947","Подарки, сувениры"]] }
+];
+
+const NUANCES = [
+ {b:"Категория не «по товару», а по МСС", v:"Банк смотрит на код продавца, а не на что ты купил. Бытовая химия в «Евроопте» = категория «продукты». Сверяй код в выписке, если кешбэк не пришёл."},
+ {b:"Статускарта — прогон денег", v:"1,5% только при обороте 300 р по категориям. Раз в полгода прогонять деньги, иначе комиссия за неактивность."},
+ {b:"Куфар-карта платит баллами", v:"Баллы не деньги: тратятся на сертификаты партнёров («Евроопт», «Мила», А-100). Лимит 200 ББ/мес и за операцию. При неактивности 6+ месяцев — аннулируются."},
+ {b:"БНБ «1-2-3» — две карты", v:"Основная и «доп» имеют разные ежемесячные категории. «Нина» — карта жены, её категории не смешивать со своими."},
+ {b:"Единственная база на всё", v:"Дабрабыт «Спрауная» 1,11% — ловит всё, что не попало в схемы. Незабытые категории = потерянный процент."},
+ {b:"ЕРИП ≠ коммуналка", v:"Разные каналы оплаты, в схеме считаются отдельно. Куфар-карта ЕРИП вообще не принимает (баллы не начисляются)."},
+ {b:"«Сияй» пока не работает", v:"Банк прислал не ту карту. Следить за датой бесплатности — до 01.07.2027."},
+ {b:"Кешбэк — доход", v:"По факту выплаты заносить в «Мой капитал» с типом «кешбек»."}
+];
+
+/* ===== РЕНДЕР ===== */
+const $ = s => document.querySelector(s);
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+/* чек-лист с сохранением в localStorage */
+function renderChecklist(){
+  const saved = JSON.parse(localStorage.getItem("cb_checklist_"+MONTH.schemeFile) || "[]");
+  const box = $("#checklist"); box.innerHTML = "";
+  CHECKLIST.forEach((item,i)=>{
+    const done = saved.includes(i);
+    const div = document.createElement("div");
+    div.className = "check-item" + (done ? " done" : "");
+    div.innerHTML = `<input type="checkbox" ${done?"checked":""} id="ck${i}"><label for="ck${i}">${esc(item.t)}${item.d?` <span class="deadline">(${esc(item.d)})</span>`:""}</label>`;
+    div.querySelector("input").addEventListener("change", e=>{
+      const list = new Set(JSON.parse(localStorage.getItem("cb_checklist_"+MONTH.schemeFile) || "[]"));
+      if(e.target.checked){ list.add(i); } else { list.delete(i); }
+      localStorage.setItem("cb_checklist_"+MONTH.schemeFile, JSON.stringify([...list]));
+      div.classList.toggle("done", e.target.checked);
+    });
+    box.appendChild(div);
+  });
+}
+
+function renderScheme(){
+  const box = $("#scheme-list"); box.innerHTML = "";
+  SCHEME.forEach(r=>{
+    const div = document.createElement("div");
+    div.className = "scheme-row" + (r.dim ? " dim" : "");
+    div.innerHTML = `<div class="pct">${esc(r.p)}</div><div class="cat">${esc(r.cat)}</div><div class="cardname">${esc(r.card)}</div>`;
+    div.dataset.search = (r.p+" "+r.cat+" "+r.card).toLowerCase();
+    box.appendChild(div);
+  });
+}
+
+function renderCards(){
+  const box = $("#cards-grid"); box.innerHTML = "";
+  CARDS.forEach(c=>{
+    const div = document.createElement("div");
+    div.className = "card";
+    const tags = c.tags.map(t=>`<span class="tag ${t[0]}">${esc(t[1])}</span>`).join("");
+    const more = c.more.map(m=>`<li><span class="lbl">${esc(m.l)}:</span> ${esc(m.v)}</li>`).join("");
+    div.innerHTML = `<div class="top"><div class="ico">${c.ico}</div><div><h4>${esc(c.name)}</h4><div class="bank">${esc(c.bank)}${c.holder?` · <span style="color:var(--warn)">${esc(c.holder)}</span>`:""}</div></div></div><div class="tags">${tags}</div><div class="carddetails"><ul>${more}</ul></div>`;
+    div.addEventListener("click", ()=>{
+      const d = div.querySelector(".carddetails");
+      d.style.display = d.style.display === "block" ? "none" : "block";
+    });
+    div.dataset.search = (c.bank+" "+c.name+" "+c.holder+" "+c.tags.map(t=>t[1]).join(" ")+" "+c.more.map(m=>m.l+" "+m.v).join(" ")).toLowerCase();
+    box.appendChild(div);
+  });
+}
+
+function renderMcc(){
+  const box = $("#mcc-list"); box.innerHTML = "";
+  MCC.forEach(g=>{
+    const div = document.createElement("div");
+    div.className = "mcc-group";
+    const rows = g.codes.map(c=>`<tr><td>${esc(c[0])}</td><td>${esc(c[1])}</td></tr>`).join("");
+    div.innerHTML = `<div class="mcc-head"><b>${esc(g.cat)}</b><span class="arr">▶</span></div><div class="mcc-body"><table>${rows}</table>${g.tip?`<p style="margin-top:8px;color:var(--muted)">${esc(g.tip)}</p>`:""}</div>`;
+    div.querySelector(".mcc-head").addEventListener("click", ()=>div.classList.toggle("open"));
+    div.dataset.search = (g.cat+" "+g.codes.map(c=>c[0]+" "+c[1]).join(" ")+" "+(g.tip||"")).toLowerCase();
+    box.appendChild(div);
+  });
+}
+
+function renderNuances(){
+  const box = $("#nuances-list"); box.innerHTML = "";
+  NUANCES.forEach(n=>{
+    const div = document.createElement("div");
+    div.className = "nuance";
+    div.innerHTML = `<b>${esc(n.b)}.</b> ${esc(n.v)}`;
+    div.dataset.search = (n.b+" "+n.v).toLowerCase();
+    box.appendChild(div);
+  });
+}
+
+/* табы */
+document.querySelectorAll("nav button").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll("nav button").forEach(b=>b.classList.remove("on"));
+    document.querySelectorAll(".page").forEach(p=>p.classList.remove("on"));
+    btn.classList.add("on");
+    $("#page-"+btn.dataset.tab).classList.add("on");
+  });
+});
+
+/* поиск: фильтрует строки во всех вкладках */
+$("#search").addEventListener("input", e=>{
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll("[data-search]").forEach(el=>{
+    const page = el.closest(".page");
+    if(!page.classList.contains("on")) return;
+    el.classList.toggle("hidden", q && !el.dataset.search.includes(q));
+  });
+});
+
+/* открытие нужного mcc при переходе из поиска */
+function openAllMccIfSearch(){
+  if($("#search").value.trim()) document.querySelectorAll(".mcc-group").forEach(g=>g.classList.add("open"));
+}
+
+/* подстановка схемы в помесячную схему */
+(function(){
+  const cardByPct = {};
+  renderChecklist(); renderScheme(); renderCards(); renderMcc(); renderNuances();
+})();
+</script>
+</body>
+</html>
